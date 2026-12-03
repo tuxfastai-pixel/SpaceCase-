@@ -1,6 +1,5 @@
 import Image from 'next/image';
-import {cookies} from 'next/headers';
-import {LOGIN_SCHOOL_COOKIE,loginBranding} from '../../platform/appearance/loginBranding';
+import {loginBranding} from '../../platform/appearance/loginBranding';
 import {noticeReturn} from '../../platform/auth/noticeReturn';
 import {googleSignInEnabled} from "../../platform/auth/googleSignInAvailability";
 import { redirect } from "next/navigation";
@@ -23,7 +22,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   if (signedIn&&noticeReturn(query.returnTo))redirect(noticeReturn(query.returnTo)!);
   if (signedIn) redirect(initialPath==="parent"?"/parent":"/dashboard");
   const { error } = query;
-  const brand=await loginBranding(query.school??(await cookies()).get(LOGIN_SCHOOL_COOKIE)?.value);
+  const brand=await loginBranding(query.school);
   return <main className={styles.page}>
     <section className={styles.card} aria-labelledby="welcome">
       {brand?.logo?<Image className={styles.schoolLogo} unoptimized src={brand.logo} alt={`${brand.name} logo`} width={112} height={112}/>:<span className={styles.mark} aria-hidden="true">S</span>}
