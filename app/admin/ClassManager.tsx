@@ -5,7 +5,7 @@ import styles from "./admin.module.css";
 type Classroom={id:string;name:string;academicYear:number|null};
 type Teacher={personId:string;email:string|null};
 type Directory={classes:Classroom[];teachers:Teacher[];assignments:Array<{classId:string;teacherPersonId:string}>};
-const errorText:Record<string,string>={CLASS_ALREADY_EXISTS:"A class with this name already exists for that year.",CLASS_UNAVAILABLE:"That class is no longer available.",ACTIVE_SCHOOL_TEACHER_REQUIRED:"Choose an active teacher who has joined this school.",SCHOOL_ADMIN_REQUIRED:"You no longer have administrator access to this school.",ASSIGNMENT_UNAVAILABLE:"That assignment has already ended. Refresh the list.",INVALID_INPUT:"Check the class name and academic year.",UNAUTHENTICATED:"Please sign in again."};
+const errorText:Record<string,string>={CLASS_ALREADY_EXISTS:"A class with this name already exists for that year.",CLASS_UNAVAILABLE:"That class is no longer available.",ACTIVE_SCHOOL_TEACHER_REQUIRED:"Choose an active teacher who has joined this school.",SCHOOL_ADMIN_REQUIRED:"This account does not have administrator access to this school. Use the school administrator’s Google account.",ASSIGNMENT_UNAVAILABLE:"That assignment has already ended. Refresh the list.",INVALID_INPUT:"Check the class name and academic year.",UNAUTHENTICATED:"Please sign in again."};
 async function request<T>(url:string,method="GET",body?:unknown,signal?:AbortSignal):Promise<T>{
   const response=await fetch(url,{method,headers:{"content-type":"application/json"},body:body===undefined?undefined:JSON.stringify(body),cache:"no-store",credentials:"same-origin",signal});
   const data=await response.json();

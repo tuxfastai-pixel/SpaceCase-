@@ -23,6 +23,8 @@ export default function SchoolDetails({schoolId,onDirty}:{schoolId:string;onDirt
     return ()=>controller.abort();
   },[schoolId]);
   useEffect(()=>{onDirty(details!==null && JSON.stringify(details)!==baseline);},[details,baseline,onDirty]);
+  const unsaved=details!==null&&JSON.stringify(details)!==baseline;
+  useEffect(()=>{if(!unsaved&&!saving)return;const warn=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue='';};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn);},[unsaved,saving]);
   async function save() {
     if(!details)return; setSaving(true);setError("");setNotice("");
     try { const response=await fetch(`/api/v1/admin/schools/${encodeURIComponent(schoolId)}/profile`,{method:"PUT",headers:{"content-type":"application/json"},body:JSON.stringify(details)});

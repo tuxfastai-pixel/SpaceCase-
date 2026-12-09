@@ -49,6 +49,8 @@ export default function AdminClient({initialSchool}:{initialSchool?:string}) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const schoolNameDirty=Boolean(schoolId&&schools&&name!==schools.find(s=>s.id===schoolId)?.displayName);
+  useEffect(()=>{if(!schoolNameDirty&&!schoolDetailsDirty&&!busy)return;const warn=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue='';};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn);},[schoolNameDirty,schoolDetailsDirty,busy]);
   const base = `/api/v1/admin/schools/${schoolId}`;
 
   useEffect(() => {
@@ -97,7 +99,7 @@ export default function AdminClient({initialSchool}:{initialSchool?:string}) {
       {error ? <p className={styles.error} role="alert">{error}</p> : null}
       {message ? <p className={styles.notice} role="status">{message}</p> : null}
       {schools === null ? <p>Loading your workspace…</p> : schools.length === 0 ? <section className={styles.card}><h2>Administrator access required</h2><p>Your account is signed in, but it has no school administrator assignment.</p><a href="/dashboard">Back to workspace</a></section> : <>
-        {schools.length > 1 ? <label className={styles.field}>School<select disabled={busy} value={schoolId} onChange={e => { if (schoolDetailsDirty && !window.confirm("Discard unsaved school details and switch schools?")) return; setSchoolDetailsDirty(false); setRole("TEACHER"); setSchoolId(e.target.value); setName(schools.find(s => s.id === e.target.value)?.displayName ?? ""); }}>{schools.map(s => <option key={s.id} value={s.id}>{s.displayName}</option>)}</select></label> : null}
+        {schools.length > 1 ? <label className={styles.field}>School<select disabled={busy} value={schoolId} onChange={e => { if ((schoolDetailsDirty||schoolNameDirty) && !window.confirm("Discard unsaved school details and switch schools?")) return; setSchoolDetailsDirty(false); setRole("TEACHER"); setSchoolId(e.target.value); setName(schools.find(s => s.id === e.target.value)?.displayName ?? ""); }}>{schools.map(s => <option key={s.id} value={s.id}>{s.displayName}</option>)}</select></label> : null}
         <section className={`${styles.card} ${styles.featureCard}`}><WorkspaceIcon name="family"/><h2>Learner intake</h2><p>First create or open a class under Classes & teachers, then select Manage learners to register a learner. Family invitations are a separate step and may be unavailable during Preview testing.</p><a className={styles.primary} href="#classes-section" onClick={()=>openSection("classes-section")}>Open classes and learner intake</a></section>
         {link ? <section className={styles.card}><h2>Your new invitation link</h2><p>Email not sent. Copy this link now; it cannot be retrieved later. You can create a replacement below if needed.</p>{shareMessage ? <InvitationShare recipient={shareMessage.recipient} message={shareMessage}/> : null}</section> : null}
         <div className={styles.sectionList} aria-label="School management tools">

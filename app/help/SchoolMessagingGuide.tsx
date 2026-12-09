@@ -28,7 +28,7 @@ export default function SchoolMessagingGuide({compact=false}:{compact?:boolean})
  <p>These describe the planned setup journey. They are not a live connection check for your school.</p>
  </HelpCard>
  <HelpCard title='Where do replies and updates go?' description='Each school keeps its own conversations and invitation progress.'><p>Email replies will go to the school inbox agreed during setup. WhatsApp replies will belong to that school’s connected number and authorised team. Staff will see sending, delivery and acceptance as separate steps; delivery alone does not confirm a parent’s connection.</p><p>Bulk parent uploads, automatic reminders and the connected reply inbox are still being built. Until then, use your established school communication channels.</p></HelpCard>
- <p><a href='/admin'>Open school administration</a> · <a href='/help/parents'>Read the parent guide</a></p>
+ <p><a href='/dashboard'>Open my workspace</a> · <a href='/help/parents'>Read the parent guide</a></p>
  </>}
  <p className={s.note}>Need a hand? Open the explanations with a click, tap or keyboard. Nothing on this guide connects an account, sends a message or grants school access.</p>
  </section>;

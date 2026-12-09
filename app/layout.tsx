@@ -1,3 +1,4 @@
+import './ui/navigationGlobal.css';
 import HomeNavigation from './ui/HomeNavigation';
 import FlowGuidance from "./ui/FlowGuidance";
 import SupportEntry from "./SupportEntry";

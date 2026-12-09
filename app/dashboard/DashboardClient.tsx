@@ -154,7 +154,7 @@ function StatusPanel({ title, body }: Readonly<{ title: string; body: string }>)
       <p className={styles.eyebrow}>Secure workspace</p>
       <h1>{title}</h1>
       <p>{body}</p>
-      <p><a href="/family/onboarding">Set up your family profile draft</a> · <a href="/family/connections">My school connections</a> · <a href="/help/parents">Parent / guardian help</a></p>
+      <p><a href="/teacher">Check teacher workspace again</a> · <a href="/support?area=DASHBOARD">Get help with this workspace</a></p>
     </section>
   );
 }

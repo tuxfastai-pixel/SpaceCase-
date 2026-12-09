@@ -39,8 +39,8 @@ export default function RosterClient({schoolId,classId,admin,familyInvitations=f
   }catch(e){setError(e instanceof Error?e.message:"Refresh the roster before retrying.");}finally{setBusy(false);}
  }
  function edit(index:number,patch:Partial<LearnerReview>){setRows(current=>current?.map((r,i)=>i===index?{...r,...patch}:r)??null);}
- return <main className={styles.page}><header className={styles.topbar}><a className={styles.brand} href={admin?"/admin":"/dashboard"}>SpaceCase <span>{admin?"School administration":"Teacher workspace"}</span></a><form action="/auth/logout" method="post"><button className={styles.secondary}>Sign out</button></form></header><div className={styles.content}>
-  <p><a href={admin?"/admin":"/dashboard"}>Back to workspace</a></p><h1>{data?data.class.name:"Class roster"}</h1><p>{data?.class.academicYear??""} · {admin?"Manage learner enrolment":"Your assigned class"}</p>
+ return <main className={styles.page}><header className={styles.topbar}><a className={styles.brand} href={admin?"/admin":"/teacher"}>SpaceCase <span>{admin?"School administration":"Teacher workspace"}</span></a><form action="/auth/logout" method="post"><button className={styles.secondary}>Sign out</button></form></header><div className={styles.content}>
+  <p><a href={admin?"/admin":"/teacher"}>Back to workspace</a></p><h1>{data?data.class.name:"Class roster"}</h1><p>{data?.class.academicYear??""} · {admin?"Manage learner enrolment":"Your assigned class"}</p>
   {admin?<AdministratorGuide topic="learners"/>:<TeacherGuide topic="roster"/>}
 {!admin?<p><a href={`/classes/${schoolId}/${classId}/attendance`}>Take attendance</a></p>:null}
   {error?<p className={styles.error} role="alert">{error}</p>:null}{notice?<p className={styles.notice} role="status">{notice}</p>:null}
