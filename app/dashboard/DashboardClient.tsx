@@ -102,7 +102,7 @@ export default function DashboardClient({teacherIntent=false}:{teacherIntent?:bo
 
   const { context } = state;
   if (context.setupStatus === "CLASS_ASSIGNMENT_REQUIRED") {
-    return <DashboardShell teacherIntent={teacherIntent}><StatusPanel title="You’ve joined your school" body="Your teacher account is connected. Your school administrator needs to assign your classes before your teaching workspace is ready. You don’t need to accept the invitation again." /><p><button type="button" onClick={() => window.location.reload()}>Refresh workspace</button></p></DashboardShell>;
+    return <DashboardShell teacherIntent={teacherIntent}><StatusPanel title="Your class assignment needs to be completed" body="Ask your school administrator to assign your class, then refresh your Teacher workspace. You don’t need to accept the invitation again." /><p><button type="button" onClick={() => window.location.reload()}>Refresh workspace</button></p></DashboardShell>;
   }
   return <WorkspaceHome context={context}/>;
 }
