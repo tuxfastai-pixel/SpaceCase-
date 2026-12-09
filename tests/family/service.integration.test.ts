@@ -7,3 +7,16 @@ test('private child photos isolate owners, serialize revisions and disappear wit
  const removed=emptyFamily();await writeFamilyDraft(pool,owner,{revision:2,profile:removed});await assert.rejects(readAvatar(pool,owner,child),/PHOTO_NOT_FOUND/);await changeAvatar(pool,owner,removed.children[0].id,3,Buffer.from('new'));await clearFamilyDraft(pool,owner,4);await assert.rejects(readAvatar(pool,owner,removed.children[0].id),/PHOTO_NOT_FOUND/);
  }finally{await pool.query('DELETE FROM family_intake.child_photos WHERE owner_person_id=$1',[owner]);await pool.query('DELETE FROM family_intake.drafts WHERE owner_person_id=$1',[owner]);await pool.query('DELETE FROM family_intake.draft_events WHERE owner_person_id=$1',[owner]);await pool.end();}
 });
+
+test('saving an added private child preserves the original child and photo and rejects stale overwrites',{skip:!process.env.CI||!process.env.DATABASE_URL},async()=>{
+ const {appendFamilyChild}=await import('../../app/family/onboarding/profileModel');
+ const {changeAvatar,readAvatar}=await import('../../platform/family/photos');
+ const pool=new Pool({connectionString:process.env.DATABASE_URL}),owner=randomUUID(),other=randomUUID(),original=emptyFamily();original.children[0].givenName='Original demo child';original.children[0].schoolReference='TEST-ORIGINAL';
+ try{
+  await writeFamilyDraft(pool,owner,{revision:0,profile:original});await changeAvatar(pool,owner,original.children[0].id,1,Buffer.from('synthetic photo'));
+  const saved=await readFamilyDraft(pool,owner),added=appendFamilyChild(saved.profile!)!;added.profile.children[1].givenName='Added demo child';
+  await writeFamilyDraft(pool,owner,{revision:saved.revision,profile:added.profile});
+  const reloaded=await readFamilyDraft(pool,owner);assert.equal(reloaded.profile!.children.length,2);assert.deepEqual(reloaded.profile!.children[0],original.children[0]);assert.equal(reloaded.profile!.children[1].id,added.childId);assert.deepEqual(reloaded.photos,[original.children[0].id]);assert.equal((await readAvatar(pool,owner,original.children[0].id)).toString(),'synthetic photo');
+  await assert.rejects(writeFamilyDraft(pool,owner,{revision:saved.revision,profile:original}),/DRAFT_CHANGED/);assert.equal((await readFamilyDraft(pool,owner)).profile!.children.length,2);assert.equal((await readFamilyDraft(pool,other)).profile,null);
+ }finally{await pool.query('DELETE FROM family_intake.child_photos WHERE owner_person_id=$1',[owner]);await pool.query('DELETE FROM family_intake.drafts WHERE owner_person_id=$1',[owner]);await pool.query('DELETE FROM family_intake.draft_events WHERE owner_person_id=$1',[owner]);await pool.end();}
+});
