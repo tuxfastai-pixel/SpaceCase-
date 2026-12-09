@@ -1,0 +1,12 @@
+# Existing school profile view and edit
+
+
+## Existing school profile, explicit edit mode — 9 December 2026
+
+User reports the navigation changes look well on mobile, but School setup appears to repeat registration because its saved values reopen as editable forms. Record that report only for the navigation/mobile surfaces the user exercised; it is not acceptance of the profile change below. Source confirms name/details/workspace values are fetched from saved school records; this is not browser registration memory.
+
+Default School setup now presents Existing school / School profile, saved name and saved identification/contact details as read-only summaries. Missing optional fields display Not provided. Dedicated Edit school name / Edit school details controls expose their existing update forms; Save changes returns to the saved summary after confirmed success, while Cancel restores the last loaded/saved values without a request. Saved learning settings similarly show a summary and explicit Edit learning settings; genuinely unconfigured settings are labelled separately with Configure learning settings. Logo preview is shown by default; Edit school logo stages a selected file locally and requires Save changes before uploading. Cancel discards the staged file without changing the saved logo. Removal retains its explicit confirmation. An unavailable logo preview is not asserted to mean no saved logo. Existing school sign-in link remains available.
+
+School switching/leaving warnings now include staged logo and workspace edits as well as name/contact changes. Save actions for unchanged forms are disabled. Errors retain edit state; the existing profile revision conflict behavior is retained. No school registration/create endpoint, identity/role/class/finance record, schema or API permission was changed. Current editing permissions are unchanged: principal-only setup enforcement remains the separate cross-service item recorded in the register. Local/CI/release evidence follows; signed-in profile view/Edit/Cancel/Save and phone acceptance remain pending. Production and WhatsApp unchanged.
+
+Acceptance: reopen School setup and check saved values are text, not input fields. Edit one detail, cancel and verify the original value remains after refresh. Edit/save deliberately and verify the updated value after refresh. Stage a replacement logo, cancel and confirm the saved logo stays unchanged. Repeat on phone and check a missing optional value is labelled Not provided. No saved school is re-registered by viewing or editing it.
