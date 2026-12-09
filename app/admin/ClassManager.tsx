@@ -28,7 +28,7 @@ export default function ClassManager({schoolId}:{schoolId:string}){
     <p className={styles.eyebrow}>Classroom setup</p><h2 id="class-manager-heading">Classes and teachers</h2><AdministratorGuide topic="classes"/>
     <p>Create your school’s real classes, then assign teachers who have accepted their invitations. Assignments control access to the learners enrolled in each class.</p>
     {error?<p className={styles.error} role="alert">{error}</p>:null}{notice?<p className={styles.notice} role="status">{notice}</p>:null}
-    {data===null?<p>{error?<>Classes could not be checked. <a href="/admin">Reopen school administration</a> after checking your Google account.</>:'Loading classes…'}</p>:<>}
+    {data===null?<p>{error?<>Classes could not be checked. <a href="/admin">Reopen school administration</a> after checking your Google account.</>:'Loading classes…'}</p>:<>
       <div className={styles.grid}>
         <form onSubmit={e=>{e.preventDefault();void action(async()=>{const result=await request<{class:Classroom;workspaceConnected:boolean}>(base,"POST",{name,academicYear:year});setClassId(result.class.id);setName("");setNotice(result.workspaceConnected?"Class created and connected to the learning workspace. You can now assign a teacher.":"Class created. Save the school workspace settings to connect it to learning tools, then assign a teacher.");});}}>
           <label className={styles.field}>Class name<input required maxLength={80} value={name} onChange={e=>setName(e.target.value)} placeholder="e.g. Grade 2C" disabled={busy}/></label>
