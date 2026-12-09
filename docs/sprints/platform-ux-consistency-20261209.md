@@ -26,3 +26,8 @@ Outstanding boundaries: signed-in role/phone/keyboard validation remains pending
 | Shared/mobile | Root Home and scroll padding; existing responsive containers/touch targets retained | 320px/phone, zoom, keyboard focus, no heading obscured by Home |
 
 Conversation-switching within a page is not an automatic save of a composed reply; this pass only adds browser-leave protection. No messages are sent by opening Home or copying a link.
+
+
+### Platform usability release evidence — 9 December 2026
+
+Source bbc31f10da19e05775bd42d32620d2032c84c315 passed Validate 48313538242 / job 148336741475: 417 application tests +23 service tests, migrations/restricted-runtime/restore checks, typecheck/lint and both builds. Local typecheck/lint and seven focused navigation/sign-in/notice tests passed. The class-access recovery follow-up also removes stale class actions after an authority denial and replaces endless initial loading with a retry route. Protected development branch fast-forwarded from 4d56e8d5fecfad1b1d7b50be3b1ed63178412e3c. READY dpl_6P5hqGM4nyT3ih72CY9RATdeCX5f matches exact source/protected ref; stable isolated Finance test alias assigned/read back. PR #128 records the source change and per-role checklist. No role, identity, class, finance record, schema, canonical permission, message or Production operations occurred. School setup governance, private reply switching within one page and all signed-in/mobile acceptance remain explicitly open in the audit; this release is not a claim that every historical requested capability is complete. Existing WhatsApp and other delivery/AI/payment activation deferrals remain unchanged.
