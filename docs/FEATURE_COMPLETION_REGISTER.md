@@ -816,3 +816,8 @@ Notices, Principal overview, Finance, Support and Operations now show the author
 The user reports the family photo/profile, independent school contact confirmation, teacher/parent notice/private-reply and unread-bell/read-after-refresh walkthroughs passed. These are user-reported acceptance observations on the isolated Finance test site, not independent evidence of Production activation. School-wide notice test is ongoing. WhatsApp remains deferred.
 
 Validation/release evidence follows. This reversible display change adds no schema/API/permissions or hosted data writes. Single-school and multiple-school signed-in visual checks remain pending. Production unchanged.
+
+
+### Single-school context release evidence
+
+Source 0ad1e766bb386a1d56f1af298b63366f08c374aa passed Validate 48826099769 / job 150127603467: 423 application +23 service tests (446 total), migration/restricted-runtime/restore checks, typecheck/lint and both builds. Local typecheck/lint passed. Protected development branch fast-forwarded from d033e4de208d5b03c248445b4a1117e50a65b604. READY dpl_7CyQjeoLpWT7L4n7ocS8hNiVXmya matches exact source/protected ref; stable isolated Finance alias assigned/read back. PR #133 records the change. No signed-in single-school/multiple-school/phone visual checks claimed. No hosted records, schema, API, permission, Production or WhatsApp changes.
