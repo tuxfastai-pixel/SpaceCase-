@@ -1,0 +1,1 @@
+import {z} from 'zod';export const senderIdentity=z.object({kind:z.enum(['TEACHER','ADMINISTRATION']),name:z.string().trim().min(1).max(200)}).strict();export type SenderIdentity=z.infer<typeof senderIdentity>;
