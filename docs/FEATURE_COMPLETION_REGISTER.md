@@ -807,3 +807,12 @@ Local typecheck/lint and nine focused family tests passed. Three new asynchronou
 ### Family photo save flow release evidence
 
 Source 5eaeec54179a8a8dc4ac29c905d07b4ce2a5da71 passed Validate 48370089619 / job 148539637174: 423 application +23 service tests (446 total), migration/restricted-runtime/restore checks, typecheck/lint and both builds. Local typecheck/lint and nine focused tests passed. Protected development branch fast-forwarded from 51c7e80ee744deadc23ba90abf7fbfb688d35757. READY dpl_FY12etFBkrKhkuev7q4KRd1MgGbe matches the exact source/protected ref; stable isolated Finance test alias assigned and read back. PR #132 records the fix. The PostgreSQL regression confirms the new child's photo requires the latest detail revision and the original child/photo is retained. No hosted private family or photo records were accessed or modified during engineering verification. Signed-in file selection/upload/replacement/removal/reload and mobile camera acceptance remain pending. Production and WhatsApp unchanged.
+
+
+## Single-school context without redundant selection — 11 December 2026
+
+Notices, Principal overview, Finance, Support and Operations now show the authorised school name as text when their existing scoped directory contains one school; the existing selector and change/reset/unsaved-draft guards remain for multiple schools. Existing selection initialization and server-side authority checks are unchanged. Administration already hides its selector for one school; teacher tools derive school from assigned class and parent inboxes show the connected school without a school-only selector. Parent learner-and-school selectors are retained because they choose a learner/account, not merely a school. No global remembered school or cross-role authority inferred. Operations retains its all-assigned-schools filter when multiple schools are available. Zero-school access states remain unchanged.
+
+The user reports the family photo/profile, independent school contact confirmation, teacher/parent notice/private-reply and unread-bell/read-after-refresh walkthroughs passed. These are user-reported acceptance observations on the isolated Finance test site, not independent evidence of Production activation. School-wide notice test is ongoing. WhatsApp remains deferred.
+
+Validation/release evidence follows. This reversible display change adds no schema/API/permissions or hosted data writes. Single-school and multiple-school signed-in visual checks remain pending. Production unchanged.

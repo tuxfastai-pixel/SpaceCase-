@@ -386,7 +386,7 @@ export default function FinanceClient({
           Invoices, receipts, budgets and approvals — one clear place for your school’s finances.
         </p>
         <div className={s.toolbar}>
-          <label>
+          {schools.length>1?<label>
             School
             <select
               value={schoolId}
@@ -407,7 +407,7 @@ export default function FinanceClient({
                 </option>
               ))}
             </select>
-          </label>
+          </label>:schools.length===1?<p>School: <strong>{school.displayName}</strong></p>:null}
           <button
             disabled={busy || reloading || !enabled}
             onClick={() => setRefresh((v) => v + 1)}
