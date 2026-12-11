@@ -60,3 +60,10 @@ export async function boardConversation(pool:Pool,threadId:string,authorize:Acce
  const state=(await db.query(`SELECT ${resolved} AS resolved FROM school_board.recipients r WHERE thread_id=$1`,[threadId])).rows[0].resolved;
  if((await access(authorize,n,r)).key!==d.key)throw new NoticeError('NOTICE_FORBIDDEN',403);await audit(db,n.school_id,d.personId,'NOTICE_OPENED',n.id);
  return {threadId,noticeId:n.id,title:n.title,description:n.body,repliesAllowed:n.replies_allowed,resolved:state,messages:messages.slice(0,50).reverse(),hasMore:messages.length>50,before:messages.length>50?messages[49].sequence:null};});}
+
+// Resolve a contact only through an authorised, current private conversation.
+export async function noticePhotoOwner(pool:Pool,threadId:string,authorize:Access){z.string().uuid().parse(threadId);return tx(pool,async db=>{
+ const r=(await db.query('SELECT * FROM school_board.recipients WHERE thread_id=$1',[threadId])).rows[0];if(!r)throw new NoticeError('NOTICE_UNAVAILABLE',404);
+ const n=(await db.query(`SELECT n.*,${withdrawn} AS withdrawn FROM school_board.notices n WHERE id=$1`,[r.notice_id])).rows[0];if(!n||n.withdrawn)throw new NoticeError('NOTICE_UNAVAILABLE',404);const d=await access(authorize,n,r);if(d.role!=='STAFF')throw new NoticeError('NOTICE_FORBIDDEN',403);
+ if((await access(authorize,n,r)).key!==d.key)throw new NoticeError('NOTICE_FORBIDDEN',403);await audit(db,n.school_id,d.personId,'CONTACT_PHOTO_OPENED',r.thread_id);return r.parent_person_id as string;
+});}
