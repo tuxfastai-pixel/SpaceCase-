@@ -1,0 +1,13 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {randomUUID} from 'node:crypto';import {Pool} from 'pg';import {changeContactPhoto,photoStatus,readContactPhoto} from '../../platform/contact-photos/service';
+test('shared parent photo versions isolate owners, reject races, delete bytes and audit without image data',{skip:!process.env.CI||!process.env.DATABASE_URL},async()=>{
+ const pool=new Pool({connectionString:process.env.DATABASE_URL}),owner=randomUUID(),other=randomUUID();try{
+ assert.deepEqual(await photoStatus(pool,owner),{revision:0,present:false});await changeContactPhoto(pool,owner,0,Buffer.from('synthetic thumbnail'));
+ assert.equal((await readContactPhoto(pool,owner)).toString(),'synthetic thumbnail');await assert.rejects(readContactPhoto(pool,other),/PHOTO_NOT_FOUND/);
+ await assert.rejects(changeContactPhoto(pool,owner,0,Buffer.from('stale')),/PHOTO_CHANGED/);
+ const race=await Promise.allSettled([changeContactPhoto(pool,owner,1,Buffer.from('replace')),changeContactPhoto(pool,owner,1,null)]);assert.equal(race.filter(r=>r.status==='fulfilled').length,1);
+ await changeContactPhoto(pool,owner,2,null);await assert.rejects(readContactPhoto(pool,owner),/PHOTO_NOT_FOUND/);assert.deepEqual(await photoStatus(pool,owner),{revision:3,present:false});await assert.rejects(changeContactPhoto(pool,owner,1,Buffer.from('resurrect')),/PHOTO_CHANGED/);
+ await changeContactPhoto(pool,owner,3,Buffer.from('new'));const events=(await pool.query('SELECT * FROM school_contacts.photo_events WHERE owner_person_id=$1',[owner])).rows;assert.equal(events.length,4);assert.equal(JSON.stringify(events).includes('synthetic thumbnail'),false);
+ assert.deepEqual((await pool.query("SELECT has_table_privilege('spacecase_runtime','school_contacts.photos','SELECT') AS read,has_table_privilege('spacecase_runtime','school_contacts.photos','UPDATE') AS change,has_table_privilege('spacecase_runtime','school_contacts.photos','DELETE') AS erase,has_table_privilege('spacecase_runtime','school_contacts.photo_events','UPDATE') AS rewrite_audit,has_table_privilege('spacecase_runtime','school_contacts.photo_events','DELETE') AS erase_audit")).rows[0],{read:true,change:true,erase:false,rewrite_audit:false,erase_audit:false});
+ await assert.rejects(pool.query('UPDATE school_contacts.photos SET consent_version=NULL WHERE owner_person_id=$1',[owner]),/check constraint/);
+ }finally{await pool.query('DELETE FROM school_contacts.photo_events WHERE owner_person_id=ANY($1::text[])',[[owner,other]]);await pool.query('DELETE FROM school_contacts.photos WHERE owner_person_id=ANY($1::text[])',[[owner,other]]);await pool.end();}
+});

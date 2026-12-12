@@ -27,5 +27,5 @@ export default function DayOverview({schoolId,classId}:{schoolId:string;classId:
   return()=>{active=false;controller.abort();clearTimeout(timer);};
  },[schoolId,classId,reload]);
  return <section className={styles.section} aria-labelledby="day-heading"><div className={styles.sectionHeader}><div><p className={styles.eyebrow}>Your teaching day</p><h2 id="day-heading">Today at a glance</h2></div><button type="button" className={styles.secondaryButton} disabled={state.status==="loading"} onClick={()=>{setState({status:"loading"});setReload(v=>v+1);}}>Refresh overview</button></div>
- {state.status==="loading"?<p role="status" className={styles.emptyState}>Loading today’s saved work…</p>:state.status==="error"?<div role="status" className={styles.setupNotice}><p>{state.message}</p><a href="/login">Sign in</a><span> · </span><a href={`/dashboard?class=${classId}`}>Reload workspace</a></div>:<DayContent day={state.day} schoolId={schoolId} classId={classId}/>}</section>;
+ {state.status==="loading"?<p role="status" className={styles.emptyState}>Loading today’s saved work…</p>:state.status==="error"?<div role="status" className={styles.setupNotice}><p>{state.message}</p><a href="/login">Sign in</a><span> · </span><a href={`/teacher?class=${classId}`}>Reload workspace</a></div>:<DayContent day={state.day} schoolId={schoolId} classId={classId}/>}</section>;
 }

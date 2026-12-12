@@ -5,11 +5,11 @@ import styles from "./admin.module.css";
 type Classroom={id:string;name:string;academicYear:number|null};
 type Teacher={personId:string;email:string|null};
 type Directory={classes:Classroom[];teachers:Teacher[];assignments:Array<{classId:string;teacherPersonId:string}>};
-const errorText:Record<string,string>={CLASS_ALREADY_EXISTS:"A class with this name already exists for that year.",CLASS_UNAVAILABLE:"That class is no longer available.",ACTIVE_SCHOOL_TEACHER_REQUIRED:"Choose an active teacher who has joined this school.",SCHOOL_ADMIN_REQUIRED:"You no longer have administrator access to this school.",ASSIGNMENT_UNAVAILABLE:"That assignment has already ended. Refresh the list.",INVALID_INPUT:"Check the class name and academic year.",UNAUTHENTICATED:"Please sign in again."};
+const errorText:Record<string,string>={CLASS_ALREADY_EXISTS:"A class with this name already exists for that year.",CLASS_UNAVAILABLE:"That class is no longer available.",ACTIVE_SCHOOL_TEACHER_REQUIRED:"Choose an active teacher who has joined this school.",SCHOOL_ADMIN_REQUIRED:"This account does not have administrator access to this school. Use the school administrator’s Google account.",ASSIGNMENT_UNAVAILABLE:"That assignment has already ended. Refresh the list.",INVALID_INPUT:"Check the class name and academic year.",UNAUTHENTICATED:"Please sign in again."};
 async function request<T>(url:string,method="GET",body?:unknown,signal?:AbortSignal):Promise<T>{
   const response=await fetch(url,{method,headers:{"content-type":"application/json"},body:body===undefined?undefined:JSON.stringify(body),cache:"no-store",credentials:"same-origin",signal});
   const data=await response.json();
-  if(!response.ok) throw new Error(errorText[data.error]??"We couldn’t update classes. Please try again.");
+  if(!response.ok) throw Object.assign(new Error(errorText[data.error]??"We couldn’t update classes. Please try again."),{code:data.error});
   return data;
 }
 const teacherLabel=(t:Teacher|undefined)=>t?(t.email??`Teacher ID ${t.personId.slice(-8)}`):"Teacher unavailable";
@@ -23,12 +23,12 @@ export default function ClassManager({schoolId}:{schoolId:string}){
     void request<Directory>(base,"GET",undefined,controller.signal).then(setData).catch(e=>{if(!controller.signal.aborted)setError(e.message);});
     return ()=>controller.abort();
   },[base]);
-  async function action(run:()=>Promise<void>){setBusy(true);setError("");setNotice("");try{await run();setData(await request<Directory>(base));}catch(e){setError(e instanceof Error?e.message:"Please try again.");}finally{setBusy(false);}}
+  async function action(run:()=>Promise<void>){setBusy(true);setError("");setNotice("");try{await run();setData(await request<Directory>(base));}catch(e){if(e&&typeof e==='object'&&'code' in e&&e.code==='SCHOOL_ADMIN_REQUIRED')setData(null);setError(e instanceof Error?e.message:"Please try again.");}finally{setBusy(false);}}
   return <section className={styles.card} aria-labelledby="class-manager-heading">
     <p className={styles.eyebrow}>Classroom setup</p><h2 id="class-manager-heading">Classes and teachers</h2><AdministratorGuide topic="classes"/>
     <p>Create your school’s real classes, then assign teachers who have accepted their invitations. Assignments control access to the learners enrolled in each class.</p>
     {error?<p className={styles.error} role="alert">{error}</p>:null}{notice?<p className={styles.notice} role="status">{notice}</p>:null}
-    {data===null?<p>Loading classes…</p>:<>
+    {data===null?<p>{error?<>Classes could not be checked. <a href="/admin">Reopen school administration</a> after checking your Google account.</>:'Loading classes…'}</p>:<>
       <div className={styles.grid}>
         <form onSubmit={e=>{e.preventDefault();void action(async()=>{const result=await request<{class:Classroom;workspaceConnected:boolean}>(base,"POST",{name,academicYear:year});setClassId(result.class.id);setName("");setNotice(result.workspaceConnected?"Class created and connected to the learning workspace. You can now assign a teacher.":"Class created. Save the school workspace settings to connect it to learning tools, then assign a teacher.");});}}>
           <label className={styles.field}>Class name<input required maxLength={80} value={name} onChange={e=>setName(e.target.value)} placeholder="e.g. Grade 2C" disabled={busy}/></label>

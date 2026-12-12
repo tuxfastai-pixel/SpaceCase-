@@ -1,0 +1,1 @@
+import {staffProfileRequest} from '@/platform/contact-photos/staff';export const dynamic='force-dynamic';export const runtime='nodejs';export const GET=staffProfileRequest;export const PUT=staffProfileRequest;export const DELETE=staffProfileRequest;
