@@ -23,7 +23,7 @@ import {
   FinanceAuthorizationError,
 } from "./peosAuthorization";
 import { readFinanceAuditHistory } from "../../domains/school-finance/auditHistory";
-import { auditHistoryQuery, financeAuditCsv, type AuditHistoryInput } from "../../domains/school-finance/auditHistoryContracts";
+import { auditHistoryQuery, auditReviewerQuery, financeAuditCsv, type AuditHistoryInput } from "../../domains/school-finance/auditHistoryContracts";
 const headers = { "cache-control": "no-store" };
 export function financeFailure(error: unknown) {
   if (error instanceof FinanceAuthorizationError)
@@ -219,4 +219,26 @@ export async function financeAuditHistoryGet(request: Request, deps: Dependencie
     }});
     return Response.json(page, {headers});
   } catch (error) { return financeFailure(error); }
+}
+
+/** Read-only path: school comes from current PEOS authority, account from that school only. */
+export async function financeAuditReviewerGet(request: Request, deps: Dependencies = defaults) {
+  if (!enabled()) return Response.json({error: "FINANCE_NOT_ENABLED"}, {status: 503, headers});
+  try {
+    const params = new URL(request.url).searchParams;
+    for (const key of params.keys()) if (params.getAll(key).length !== 1) throw new SyntaxError("Duplicate parameter");
+    if (params.has("format")) throw new FinanceAuthorizationError(403, "FINANCE_FORBIDDEN");
+    const raw = Object.fromEntries(params);
+    const { schoolId } = auditReviewerQuery.parse(raw);
+    const decision = await deps.permission(request, schoolId, "finance.audit.review");
+    const pool = deps.pool();
+    const account = await pool.query<{id: string}>(
+      "SELECT id FROM school_finance.accounts WHERE peos_school_id=$1 AND status='ACTIVE'", [schoolId]);
+    if (account.rows.length !== 1) throw new SchoolFinanceError("FINANCE_ACCOUNT_UNAVAILABLE");
+    const page = await readFinanceAuditHistory(pool, {...raw, schoolId, accountId: account.rows[0].id},
+      decision.personId, (school, action) => deps.permission(request, school, action), "reviewer");
+    return Response.json(page, {headers});
+  } catch (error) {
+    return financeFailure(error);
+  }
 }

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { financeDate } from "./workspaceContracts";
 const cursor = z.object({ at: z.string().datetime({ precision: 6 }), id: z.string().uuid() }).strict();
-export const auditHistoryQuery = z.object({
+const auditHistoryFields = z.object({
   format: z.literal("csv").optional(),
   schoolId: z.string().uuid().toLowerCase(),
   accountId: z.string().uuid(),
@@ -10,7 +10,10 @@ export const auditHistoryQuery = z.object({
   action: z.string().regex(/^FINANCE_[A-Z_]{1,70}$/).optional(),
   resourceId: z.string().uuid().optional(),
   cursor: z.string().max(200).transform(value => cursor.parse(JSON.parse(value))).optional(),
-}).strict().refine(value => !value.start || !value.end || value.start <= value.end, "Start must precede end");
+}).strict();
+const datesOrdered = (value: {start?: string; end?: string}) => !value.start || !value.end || value.start <= value.end;
+export const auditHistoryQuery = auditHistoryFields.refine(datesOrdered, "Start must precede end");
+export const auditReviewerQuery = auditHistoryFields.omit({ accountId: true, format: true }).refine(datesOrdered, "Start must precede end");
 export type AuditHistoryInput = z.input<typeof auditHistoryQuery>;
 export type AuditHistoryRow = {
   id: string; occurredAt: string; actorPersonId: string; action: string;

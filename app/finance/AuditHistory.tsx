@@ -13,7 +13,7 @@ const pageSchema = z.object({rows: z.array(z.object({
 })), nextCursor: z.string().nullable()});
 type Filters = {start: string; end: string; action: string; resourceId: string};
 const empty: Filters = {start: "", end: "", action: "", resourceId: ""};
-export default function AuditHistory({schoolId, accountId, schoolName, initialRecordId=""}: {schoolId: string; accountId: string; schoolName:string;initialRecordId?:string}) {
+export default function AuditHistory({schoolId, accountId, schoolName, initialRecordId=""}: {schoolId: string; accountId?: string; schoolName:string;initialRecordId?:string}) {
   const [filters, setFilters] = useState({...empty,resourceId:initialRecordId}), [cursor, setCursor] = useState<string | null>(null),
     [previous, setPrevious] = useState<(string | null)[]>([]), [page, setPage] = useState<z.infer<typeof pageSchema> | null>(null),
     [error, setError] = useState(""), [exporting, setExporting] = useState(false), [refresh, setRefresh] = useState(0);
@@ -23,10 +23,11 @@ export default function AuditHistory({schoolId, accountId, schoolName, initialRe
   useEffect(() => {
     const controller = new AbortController();
     setPage(null); setError("");
-    const params = new URLSearchParams({schoolId, accountId});
+    const params = new URLSearchParams({schoolId});
+    if (accountId) params.set("accountId", accountId);
     for (const [key, value] of Object.entries(filters)) if (value) params.set(key, value);
     if (cursor) params.set("cursor", cursor);
-    void fetch(`/api/finance/audit?${params}`, {cache: "no-store", signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)])})
+    void fetch(`/api/finance/audit${accountId ? "" : "/reviewer"}?${params}`, {cache: "no-store", signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)])})
       .then(async response => {
         if (!response.ok) throw Error(response.status === 403 ? "Your current audit permission could not be confirmed." : "Audit history could not be loaded. Check the filters and try again.");
         return pageSchema.parse(await response.json());
@@ -40,7 +41,7 @@ export default function AuditHistory({schoolId, accountId, schoolName, initialRe
     setCursor(null); setPrevious([]); setRefresh(v => v+1); setPage(null);
   }
   async function download() {
-    if (!page || exporting) return;
+    if (!accountId || !page || exporting) return;
     setExporting(true); setError("");
     const controller = new AbortController(); exportController.current = controller;
     const params = new URLSearchParams({schoolId, accountId, format: "csv"});
@@ -72,7 +73,7 @@ export default function AuditHistory({schoolId, accountId, schoolName, initialRe
       <div className={s.actions}>
         <button className={s.secondary} disabled={!previous.length || exporting} onClick={() => {setCursor(previous.at(-1) ?? null); setPrevious(p => p.slice(0,-1)); setPage(null);}}><FinanceIcon name="back"/>Newer activity</button>
         <button className={s.secondary} disabled={!page.nextCursor || exporting} onClick={() => {setPrevious(p => [...p,cursor]); setCursor(page.nextCursor); setPage(null);}}>Older activity<FinanceIcon name="next"/></button>
-        <button onClick={() => void download()} disabled={!page.rows.length || exporting}><FinanceIcon name="download"/>{exporting ? "Preparing download…" : "Download this page (CSV)"}</button>
+        {accountId && <button onClick={() => void download()} disabled={!page.rows.length || exporting}><FinanceIcon name="download"/>{exporting ? "Preparing download…" : "Download this page (CSV)"}</button>}
       </div>
       <p role="status" className={s.fileHelp}>Page {previous.length+1} · {page.rows.length} entries{page.nextCursor ? " · More activity available" : " · End of matching history"}. Downloads contain up to 100 matching entries from this page, rather than the whole account. New activity may appear on the first page.</p>
       {!page.rows.length && <p className={s.softPanel}>No activity matches these filters. Try a wider date range or clear the filters.</p>}

@@ -8,6 +8,7 @@ import { PEOS_SESSION_COOKIE } from "../../platform/session/peosAuthorization";
 import { financeSchools } from "../../platform/finance/peosAuthorization";
 import {familyPlansEnabled} from "../../platform/family/activityPlanHttp";
 import {paymentProofsEnabled} from "../../platform/family/proofConfig";
+import AuditHistory from "./AuditHistory";
 import FinanceClient from "./FinanceClient";
 export const metadata = { title: "School finance | SpaceCase" };
 export const dynamic = "force-dynamic";
@@ -64,9 +65,28 @@ export default async function Page({
     initial = directory.schools.some((s) => s.id === q.school)
       ? q.school!
       : directory.schools[0].id;
-  return (
+  const selected = directory.schools.find(s => s.id === initial)!;
+  const enabled = process.env.SPACECASE_FINANCE_WORKSPACE_ENABLED === "true" &&
+    process.env.SPACECASE_WORKSPACE_MODE !== "authority_only";
+  if (selected.actions.includes("finance.audit.review") && !selected.actions.includes("finance.transactions.read")) {
+    return <main>
+      <h1>Finance audit reviewer</h1>
+      <p>{selected.displayName} · View only. No exports or payment approvals.</p>
+      {directory.schools.length > 1 && <nav aria-label="Finance schools">
+        {directory.schools.map(s => <p key={s.id}><a href={`/finance?school=${s.id}`}
+          aria-current={s.id === initial ? "page" : undefined}>{s.displayName}</a></p>)}
+      </nav>}
+      {enabled ? <AuditHistory schoolId={initial} schoolName={selected.displayName}/> :
+        <p>Financial audit access is not enabled on this deployment.</p>}
+    </main>;
+  }
+  const reviewerSchools = directory.schools.filter(s => s.actions.includes("finance.audit.review"));
+  return <>
+    {reviewerSchools.length > 0 && <nav aria-label="Read-only finance audit access">
+      {reviewerSchools.map(s => <p key={s.id}><a href={`/finance?school=${s.id}`}>Audit trail: {s.displayName}</a></p>)}
+    </nav>}
     <FinanceClient
-      schools={directory.schools}
+      schools={directory.schools.filter(s => s.actions.includes("finance.transactions.read"))}
       initialSchool={initial}
       enabled={
         process.env.SPACECASE_FINANCE_WORKSPACE_ENABLED === "true" &&
@@ -79,5 +99,5 @@ export default async function Page({
       activityRegisterEnabled={process.env.SPACECASE_ACTIVITY_REGISTER_ENABLED === "true"}
       intakeEnabled={process.env.SPACECASE_FINANCE_INTAKE_ENABLED === "true"}
     />
-  );
+  </>;
 }

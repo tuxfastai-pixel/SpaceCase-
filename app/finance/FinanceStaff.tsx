@@ -135,7 +135,9 @@ export default function FinanceStaff({
         Only the current principal can invite finance staff. A finance officer
         prepares records; a finance manager can also verify another person’s
         payment. Reconciliation and expenditure approval remain with the
-        principal.
+        principal. An audit reviewer must already be an active staff member and
+        must not serve as Principal, Finance Manager or Finance Officer for this school.
+        Reviewers can read the audit trail but cannot download it or approve payments.
       </p>
       <p>
         Invitations use manual links and the exact intended Google email.
@@ -159,6 +161,7 @@ export default function FinanceStaff({
             <select name="roleCode">
               <option value="FINANCE_OFFICER">Finance officer</option>
               <option value="FINANCE_MANAGER">Finance manager</option>
+              <option value="FINANCE_AUDIT_REVIEWER">Audit reviewer (read-only)</option>
             </select>
           </label>
           <button>Create private invitation</button>
@@ -174,7 +177,9 @@ export default function FinanceStaff({
         <div className={s.row} key={row.id}>
           <span>
             {row.email} ·{" "}
-            {row.roleCode === "FINANCE_MANAGER"
+            {row.roleCode === "FINANCE_AUDIT_REVIEWER"
+              ? "Finance audit reviewer"
+              : row.roleCode === "FINANCE_MANAGER"
               ? "Finance manager"
               : "Finance officer"}{" "}
             ·{" "}

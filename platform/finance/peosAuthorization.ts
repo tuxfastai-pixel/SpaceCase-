@@ -6,7 +6,7 @@ import { resolvePeosAuthorization } from "../session/peosAuthorization";
 export const financeActions = [
   "finance.summary.read", "finance.transactions.read", "finance.transactions.record",
   "finance.reconciliation.prepare", "finance.reconciliation.approve",
-  "finance.policy.manage", "finance.expenditure.approve", "finance.audit.read", "finance.payments.verify",
+  "finance.policy.manage", "finance.expenditure.approve", "finance.audit.read", "finance.audit.review", "finance.payments.verify",
 ] as const;
 export type FinanceAction = (typeof financeActions)[number];
 const decisionSchema = z.object({
