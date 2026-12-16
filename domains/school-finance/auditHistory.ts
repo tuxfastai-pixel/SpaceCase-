@@ -1,11 +1,13 @@
+import { SchoolFinanceError } from "./money";
 import type { Pool } from "pg";
 import { auditHistoryQuery, type AuditHistoryInput, type AuditHistoryRow } from "./auditHistoryContracts";
 import { financeAuthority, financeTransaction, lockFinanceAccount, financeAudit, type FinanceAuthority } from "./workspaceService";
 
-export async function readFinanceAuditHistory(pool: Pool, raw: AuditHistoryInput, actorPersonId: string, authorize: FinanceAuthority) {
+export async function readFinanceAuditHistory(pool: Pool, raw: AuditHistoryInput, actorPersonId: string, authorize: FinanceAuthority, mode: "principal" | "reviewer" = "principal") {
   const input = auditHistoryQuery.parse(raw);
   const scope = { schoolId: input.schoolId, accountId: input.accountId, actorPersonId };
-  await financeAuthority(scope, "finance.audit.read", authorize);
+  if (mode === "reviewer" && input.format) throw new SchoolFinanceError("FINANCE_FORBIDDEN");
+  await financeAuthority(scope, mode === "reviewer" ? "finance.audit.review" : "finance.audit.read", authorize);
   return financeTransaction(pool, async db => {
     await lockFinanceAccount(db, scope);
     const values: unknown[] = [input.accountId];

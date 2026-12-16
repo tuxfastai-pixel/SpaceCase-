@@ -15,6 +15,7 @@ import WorkspaceSetup from "./WorkspaceSetup";
 import SchoolDetails from "./SchoolDetails";
 import SchoolMessagingGuide from "../help/SchoolMessagingGuide";
 import WorkspaceSwitcher from "../workspace/WorkspaceSwitcher";
+import { auditReviewerHref } from "../../platform/finance/reviewerNavigation";
 
 type School = { id: string; displayName: string; principal?:boolean };
 type Invite = { id: string; email: string; roleCode: string; expiresAt: string; acceptedAt: string | null; revokedAt: string | null };
@@ -33,10 +34,10 @@ async function api<T>(path: string, method = "GET", body?: unknown, signal?: Abo
   if (!response.ok) throw new Error(Object.hasOwn(errors, data.error) ? errors[data.error] : "We couldn’t complete that action. Please try again.");
   return data as T;
 }
-const roleName = (role: string) => ({SCHOOL_ADMINISTRATOR:"School administrator",TEACHER:"Teacher",FINANCE_MANAGER:"Finance manager",FINANCE_OFFICER:"Finance officer"} as Record<string,string>)[role]??"School staff";
+const roleName = (role: string) => ({SCHOOL_ADMINISTRATOR:"School administrator",TEACHER:"Teacher",FINANCE_MANAGER:"Finance manager",FINANCE_OFFICER:"Finance officer",FINANCE_AUDIT_REVIEWER:"Finance audit reviewer"} as Record<string,string>)[role]??"School staff";
 const inviteStatus = (i: Invite) => i.acceptedAt ? "Accepted" : i.revokedAt ? "Revoked" : Date.parse(i.expiresAt) <= Date.now() ? "Expired" : "Pending";
 
-export default function AdminClient({initialSchool}:{initialSchool?:string}) {
+export default function AdminClient({initialSchool,auditReviewerSchoolIds}:{initialSchool?:string;auditReviewerSchoolIds:string[]}) {
   const [schools, setSchools] = useState<School[] | null>(null);
   const [schoolId, setSchoolId] = useState("");
   const [schoolDetailsDirty, setSchoolDetailsDirty] = useState(false);
@@ -55,6 +56,7 @@ export default function AdminClient({initialSchool}:{initialSchool?:string}) {
   const [error, setError] = useState("");
   const schoolNameDirty=Boolean(schoolId&&schools&&name!==schools.find(s=>s.id===schoolId)?.displayName);
   useEffect(()=>{if(!schoolNameDirty&&!schoolDetailsDirty&&!schoolLogoDirty&&!workspaceDirty&&!busy)return;const warn=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue='';};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn);},[schoolNameDirty,schoolDetailsDirty,schoolLogoDirty,workspaceDirty,busy]);
+  const auditHref = auditReviewerHref(schoolId, auditReviewerSchoolIds);
   const base = `/api/v1/admin/schools/${schoolId}`;
 
   useEffect(() => {
@@ -98,7 +100,7 @@ export default function AdminClient({initialSchool}:{initialSchool?:string}) {
       <section className={styles.hero}>{schoolId&&<SchoolLogo school={schoolId} view="admin"/>}<p className={styles.eyebrow}>Your school, ready to grow</p>
       <h1>School workspace</h1><p className={styles.lead}>Welcome your community and keep your school organised, one step at a time.</p></section>
       {schoolId&&<SchoolNoticeLink schoolId={schoolId} variant="tile"/>}
-      {schoolId ? <nav className={`${styles.quickNav} ${styles.compactNav}`} aria-label="School workspace sections"><a href="#classes-section" onClick={()=>openSection("classes-section")}><WorkspaceIcon name="family"/><span>Learner intake</span></a><a href={`/admin/families/${schoolId}`}><WorkspaceIcon name="family"/><span>Family invitations</span></a><a href="#classes-section" onClick={()=>openSection("classes-section")}><WorkspaceIcon name="class"/><span>Classes & teachers</span></a><a href="#staff-section" onClick={()=>openSection("staff-section")}><WorkspaceIcon name="people"/><span>Invite staff</span></a>{schools?.find(s=>s.id===schoolId)?.principal&&<a href={`/finance?school=${schoolId}#finance-team`}><WorkspaceIcon name="people"/><span>Finance team</span></a>}<a href="#setup-section" onClick={()=>openSection("setup-section")}><WorkspaceIcon name="settings"/><span>School setup</span></a><a href="#billing-section" onClick={()=>openSection("billing-section")}><WorkspaceIcon name="billing"/><span>Billing records</span></a><a href="/support"><WorkspaceIcon name="support"/><span>Support</span></a></nav> : null}
+      {schoolId ? <nav className={`${styles.quickNav} ${styles.compactNav}`} aria-label="School workspace sections"><a href="#classes-section" onClick={()=>openSection("classes-section")}><WorkspaceIcon name="family"/><span>Learner intake</span></a><a href={`/admin/families/${schoolId}`}><WorkspaceIcon name="family"/><span>Family invitations</span></a><a href="#classes-section" onClick={()=>openSection("classes-section")}><WorkspaceIcon name="class"/><span>Classes & teachers</span></a><a href="#staff-section" onClick={()=>openSection("staff-section")}><WorkspaceIcon name="people"/><span>Invite staff</span></a>{schools?.find(s=>s.id===schoolId)?.principal&&<a href={`/finance?school=${schoolId}#finance-team`}><WorkspaceIcon name="people"/><span>Finance team</span></a>}{auditHref&&<a href={auditHref}><WorkspaceIcon name="assessment"/><span>Audit trail</span></a>}<a href="#setup-section" onClick={()=>openSection("setup-section")}><WorkspaceIcon name="settings"/><span>School setup</span></a><a href="#billing-section" onClick={()=>openSection("billing-section")}><WorkspaceIcon name="billing"/><span>Billing records</span></a><a href="/support"><WorkspaceIcon name="support"/><span>Support</span></a></nav> : null}
       <AdministratorHelp/>
       {error ? <p className={styles.error} role="alert">{error}</p> : null}
       {message ? <p className={styles.notice} role="status">{message}</p> : null}

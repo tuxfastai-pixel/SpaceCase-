@@ -14,6 +14,7 @@ type Invite = {
   acceptedAt: string | null;
   revokedAt: string | null;
   expiresAt: string;
+  financeRoleActive?: boolean | null;
 };
 export default function FinanceStaff({
   schoolId,
@@ -24,13 +25,15 @@ export default function FinanceStaff({
 }) {
   const [invites, setInvites] = useState<Invite[]>([]),
     [busy, setBusy] = useState(false),
+    [endingId, setEndingId] = useState<string | null>(null),
+    [rowFeedback, setRowFeedback] = useState<{ id: string; text: string } | null>(null),
     [error, setError] = useState(""),
     [refresh, setRefresh] = useState(0),
     [share, setShare] = useState<{
       recipient: string;
       message: InvitationMessage;
     } | null>(null),
-    [notice, setNotice] = useState("");
+    [endedIds, setEndedIds] = useState<ReadonlySet<string>>(new Set());
   const base = `/api/v1/admin/schools/${schoolId}/invitations`;
   useEffect(() => {
     const controller = new AbortController();
@@ -99,7 +102,8 @@ export default function FinanceStaff({
   async function revoke(invite: Invite) {
     setBusy(true);
     setError("");
-    setNotice("");
+    setEndingId(invite.id);
+    setRowFeedback(null);
     try {
       const response = await fetch(
         invite.acceptedAt
@@ -113,18 +117,22 @@ export default function FinanceStaff({
         );
       setShare(null);
       setRefresh((v) => v + 1);
-      setNotice(
-        invite.acceptedAt
-          ? "The finance role was ended. Other school roles are unchanged."
+      if (invite.acceptedAt) setEndedIds(ids => new Set(ids).add(invite.id));
+      setRowFeedback({
+        id: invite.id,
+        text: invite.acceptedAt
+          ? "Finance role ended. Other school roles are unchanged."
           : "The pending invitation was revoked.",
-      );
+      });
     } catch (reason) {
       setError(
         reason instanceof Error
           ? reason.message
           : "Access could not be removed.",
       );
+      setRowFeedback({ id: invite.id, text: "Access could not be removed." });
     } finally {
+      setEndingId(null);
       setBusy(false);
     }
   }
@@ -135,7 +143,9 @@ export default function FinanceStaff({
         Only the current principal can invite finance staff. A finance officer
         prepares records; a finance manager can also verify another person’s
         payment. Reconciliation and expenditure approval remain with the
-        principal.
+        principal. An audit reviewer must already be an active staff member and
+        must not serve as Principal, Finance Manager or Finance Officer for this school.
+        Reviewers can read the audit trail but cannot download it or approve payments.
       </p>
       <p>
         Invitations use manual links and the exact intended Google email.
@@ -147,7 +157,6 @@ export default function FinanceStaff({
           {error}
         </p>
       )}
-      {notice && <p role="status">{notice}</p>}
       <form className={s.form} onSubmit={(event) => void invite(event)}>
         <fieldset disabled={busy}>
           <label>
@@ -159,6 +168,7 @@ export default function FinanceStaff({
             <select name="roleCode">
               <option value="FINANCE_OFFICER">Finance officer</option>
               <option value="FINANCE_MANAGER">Finance manager</option>
+              <option value="FINANCE_AUDIT_REVIEWER">Audit reviewer (read-only)</option>
             </select>
           </label>
           <button>Create private invitation</button>
@@ -167,33 +177,38 @@ export default function FinanceStaff({
       {share && <InvitationShare {...share} />}
       <p>
         Latest finance invitations within the school’s latest 200 staff
-        invitations. Ending an accepted role does not change its historical
-        acceptance status.
+        invitations. Ended roles retain their invitation acceptance history.
       </p>
-      {invites.map((row) => (
-        <div className={s.row} key={row.id}>
+      {invites.map((row) => {
+        const ended = Boolean(row.acceptedAt && (row.financeRoleActive === false || endedIds.has(row.id)));
+        return <div className={s.row} key={row.id}>
           <span>
             {row.email} ·{" "}
-            {row.roleCode === "FINANCE_MANAGER"
+            {row.roleCode === "FINANCE_AUDIT_REVIEWER"
+              ? "Finance audit reviewer"
+              : row.roleCode === "FINANCE_MANAGER"
               ? "Finance manager"
               : "Finance officer"}{" "}
             ·{" "}
             {row.acceptedAt
-              ? "Accepted"
+              ? ended ? "Role ended (invitation accepted)" : "Accepted"
               : row.revokedAt
                 ? "Revoked"
                 : Date.parse(row.expiresAt) <= Date.now()
                   ? "Expired"
                   : "Pending"}
+            <small role="status" aria-live="polite" style={{ display: "block" }}>{rowFeedback?.id === row.id ? rowFeedback.text : ""}</small>
           </span>
-          {!row.revokedAt &&
+          {!ended && !row.revokedAt &&
             (row.acceptedAt || Date.parse(row.expiresAt) > Date.now()) && (
               <button disabled={busy} onClick={() => void revoke(row)}>
-                {row.acceptedAt ? "End finance role" : "Revoke invitation"}
+                {endingId === row.id
+                  ? row.acceptedAt ? "Ending role…" : "Revoking invitation…"
+                  : row.acceptedAt ? "End finance role" : "Revoke invitation"}
               </button>
             )}
-        </div>
-      ))}
+        </div>;
+      })}
     </section>
   );
 }

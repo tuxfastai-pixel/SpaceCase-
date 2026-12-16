@@ -28,13 +28,23 @@ export default function JoinClient() {
   }, []);
 
   async function accept() {
+    const isReviewer = state.status === "ready" && state.roleCode === "FINANCE_AUDIT_REVIEWER";
     setState({ status: "accepting" });
     try {
       const response = await fetch("/api/v1/invitations/accept", { method: "POST", cache: "no-store" });
-      if (response.ok) { window.location.assign("/dashboard"); return; }
+      if (response.ok) {
+        const accepted = isReviewer ? await response.json() : null;
+        const school = typeof accepted?.schoolId === "string" ? accepted.schoolId : "";
+        window.location.assign(isReviewer ? "/finance" + (school ? "?school=" + encodeURIComponent(school) : "") : "/dashboard");
+        return;
+      }
       const body = await response.json();
       if (response.status === 401 || body.error === "INVITED_EMAIL_REQUIRED") {
         setMessage("Please sign in with the email address this invitation was sent to."); setState({ status: "signin" }); return;
+      }
+      if (body.error === "INDEPENDENT_FINANCE_STAFF_REQUIRED" && isReviewer) {
+        setMessage("A reviewer must be an active staff member at this school and cannot be the Principal, Finance Manager or Finance Officer.");
+        setState({ status: "error" }); return;
       }
       setMessage("This invitation couldn’t be accepted. It may have expired or been revoked. Ask your school administrator for help."); setState({ status: "error" });
     } catch { setMessage("We couldn’t connect. Refresh this page to try again."); setState({ status: "error" }); }
@@ -46,7 +56,7 @@ export default function JoinClient() {
     {message ? <p role="alert">{message}</p> : null}
     {state.status === "loading" ? <p role="status">Opening your invitation…</p> : null}
     {state.status === "signin" ? <><p>Continue with the Google account matching your invitation. Your account will be created if you’re new.</p><form action="/auth/google?choose_account=1" method="post"><button className={styles.button}>Continue with Google</button></form></> : null}
-    {state.status === "ready" ? <><p>You’ve been invited as a {({SCHOOL_ADMINISTRATOR:"school administrator",TEACHER:"teacher",FINANCE_MANAGER:"finance manager",FINANCE_OFFICER:"finance officer"} as Record<string,string>)[state.roleCode]??"school staff member"}.</p><button className={styles.button} onClick={() => void accept()}>Accept invitation</button></> : null}
+    {state.status === "ready" ? <><p>You’ve been invited as a {({SCHOOL_ADMINISTRATOR:"school administrator",TEACHER:"teacher",FINANCE_MANAGER:"finance manager",FINANCE_OFFICER:"finance officer",FINANCE_AUDIT_REVIEWER:"read-only finance audit reviewer"} as Record<string,string>)[state.roleCode]??"school staff member"}.</p><button className={styles.button} onClick={() => void accept()}>Accept invitation</button></> : null}
     {state.status === "accepting" ? <p role="status">Connecting your account…</p> : null}
     <p className={styles.note}><a href="/dashboard">Back to workspace</a></p>
   </section></main>;

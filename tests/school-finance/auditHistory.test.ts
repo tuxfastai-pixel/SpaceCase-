@@ -4,8 +4,8 @@ import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
 import { auditHistoryQuery, financeAuditCsv, type AuditHistoryRow } from "../../domains/school-finance/auditHistoryContracts";
 import { readFinanceAuditHistory } from "../../domains/school-finance/auditHistory";
-import { financeAuditHistoryGet } from "../../platform/finance/workspaceHttp";
-import { FinanceAuthorizationError } from "../../platform/finance/peosAuthorization";
+import { financeAuditHistoryGet, financeAuditReviewerGet } from "../../platform/finance/workspaceHttp";
+import { FinanceAuthorizationError, type FinanceAction } from "../../platform/finance/peosAuthorization";
 const schoolId=randomUUID(), accountId=randomUUID();
 
 test("audit filters reject ambiguous, oversized and invalid boundaries; CSV neutralizes formulas", () => {
@@ -76,6 +76,29 @@ test("PostgreSQL audit history pages tied timestamps without loss and enforces s
       exported=await financeAuditHistoryGet(new Request(`https://spacecase.example/api/finance/audit?${query}`),{
         pool:()=>pool, permission:async(request, id, action)=>{void request; return {...await authorize(id,action),action};}, learner:async()=>{throw Error("Unused");},
       });
+      const reviewer = randomUUID();
+      const reviewerDependencies = {
+        pool:()=>pool,
+        permission:async (_request:Request, id:string, action: FinanceAction)=>{
+          if(id!==school || action!=="finance.audit.review") throw new FinanceAuthorizationError(403,"FINANCE_FORBIDDEN");
+          return {schoolId:id,personId:reviewer,action};
+        },
+        learner:async()=>{throw Error("Unused");},
+      };
+      const reviewUrl = "https://spacecase.example/api/finance/audit/reviewer?";
+      const review = await financeAuditReviewerGet(new Request(reviewUrl+new URLSearchParams({
+        schoolId:school,start:input.start,end:input.end,action:input.action,
+      })), reviewerDependencies);
+      assert.equal(review.status,200);
+      assert.equal(review.headers.get("cache-control"),"no-store");
+      const rows = (await review.json()).rows;
+      assert.equal(rows.length,100);
+      assert.ok(rows.every((row:AuditHistoryRow)=>ids.has(row.id)));
+      assert.equal((await financeAuditReviewerGet(new Request(reviewUrl+"schoolId="+otherSchool),reviewerDependencies)).status,403);
+      assert.equal((await financeAuditReviewerGet(new Request(reviewUrl+"schoolId="+school+"&format=csv"),reviewerDependencies)).status,403);
+      assert.equal((await financeAuditReviewerGet(new Request(reviewUrl+"schoolId="+school+"&accountId="+otherAccount),reviewerDependencies)).status,400);
+      assert.equal((await financeAuditHistoryGet(new Request("https://spacecase.example/api/finance/audit?"+query),reviewerDependencies)).status,403);
+      assert.equal((await pool.query("SELECT count(*)::int n FROM school_finance.audit_events WHERE account_id=$1 AND actor_peos_person_id=$2 AND action='FINANCE_AUDIT_HISTORY_READ'",[account,reviewer])).rows[0].n,1);
     } finally {
       if(previousFlag===undefined)delete process.env.SPACECASE_FINANCE_WORKSPACE_ENABLED;else process.env.SPACECASE_FINANCE_WORKSPACE_ENABLED=previousFlag;
       if(previousMode===undefined)delete process.env.SPACECASE_WORKSPACE_MODE;else process.env.SPACECASE_WORKSPACE_MODE=previousMode;
