@@ -3,7 +3,8 @@ import {createHash} from 'node:crypto';
 import {z} from 'zod';
 import {readServerEnvironment} from '../config/env';
 import {currentSession} from '../auth/currentSession';
-import {sameOrigin,adminSchools} from '../admin/peosProxy';
+import {sameOrigin,setupSchoolDirectory} from '../admin/peosProxy';
+import {canEditSchoolSetup} from '../admin/schoolSetupAccess';
 import {getDatabasePool} from '../db/pool';
 import {boundedText} from '../http/boundedText';
 import {resolvePeosAuthorization} from '../session/peosAuthorization';
@@ -15,7 +16,7 @@ import {peosRead} from '../support/authority';
 import {AppearanceError,accountPhoto,chooseAccountPhoto,normalizeLogo} from './service';
 const headers={'cache-control':'private, no-store','x-content-type-options':'nosniff'};
 const query=z.object({kind:z.enum(['photo','choices','logo']),account:z.string().regex(/^[a-f0-9]{64}$/).optional(),school:z.string().uuid().optional(),view:z.enum(['admin','finance','teacher']).optional()}).strict();
-const defaults={session:currentSession as ()=>Promise<{personId:string}|null>,origin:sameOrigin,pool:getDatabasePool,directory:listBillingScopes,authorize:requireFamilyBilling,admin:adminSchools,finance:financeSchools,teacher:peosRead,enabled:familyFinanceEnabled,operational:()=>readServerEnvironment().SPACECASE_WORKSPACE_MODE==='operational'};
+const defaults={session:currentSession as ()=>Promise<{personId:string}|null>,origin:sameOrigin,pool:getDatabasePool,directory:listBillingScopes,authorize:requireFamilyBilling,admin:(authorization:string,request:Request)=>setupSchoolDirectory(request,authorization),finance:financeSchools,teacher:peosRead,enabled:familyFinanceEnabled,operational:()=>readServerEnvironment().SPACECASE_WORKSPACE_MODE==='operational'};
 export function appearanceHandler(overrides:Partial<typeof defaults>={}){const deps={...defaults,...overrides};return async function(request:Request){try{
 
  if(request.method!=='GET'&&!deps.origin(request))throw new AppearanceError(403,'FORBIDDEN');
@@ -34,7 +35,7 @@ export function appearanceHandler(overrides:Partial<typeof defaults>={}){const d
  if(!school)throw new AppearanceError(400,'INVALID_INPUT');
  if(request.method!=='GET'||!q.account){
  if(q.account||!q.view)throw new AppearanceError(403,'ACCESS_REQUIRED');
- if(q.view==='admin'){const schools=await deps.admin(authorization);schoolName=schools.find(s=>s.id===school)?.displayName??'';if(!schoolName)throw new AppearanceError(403,'ACCESS_REQUIRED');}
+ if(q.view==='admin'){const schools=await deps.admin(authorization,request);schoolName=schools.find(s=>s.id===school)?.displayName??'';if(!schoolName)throw new AppearanceError(403,'ACCESS_REQUIRED');if(request.method!=='GET'&&!canEditSchoolSetup(schools,school))throw new AppearanceError(403,'SCHOOL_PRINCIPAL_REQUIRED');}
  else{if(request.method!=='GET')throw new AppearanceError(403,'ACCESS_REQUIRED');if(q.view==='finance'){const directory=await deps.finance(authorization);schoolName=directory.schools.find(s=>s.id===school)?.displayName??'';if(!schoolName)throw new AppearanceError(403,'ACCESS_REQUIRED');}else{const teacher=await deps.teacher(request,`/v1/people/${session.personId}/teacher-context`,z.object({personId:z.string(),schoolId:z.string(),active:z.boolean()}));if(!teacher.active||teacher.personId!==session.personId||teacher.schoolId!==school)throw new AppearanceError(403,'ACCESS_REQUIRED');}}
  }
  const pool=deps.pool();const brandHeaders={...headers,...(schoolName?{'set-cookie':`${LOGIN_SCHOOL_COOKIE}=${school}; Path=/; Max-Age=2592000; HttpOnly; SameSite=Lax${new URL(request.url).protocol==='https:'?'; Secure':''}`}:{})};if(schoolName)await pool.query('INSERT INTO presentation.school_login_branding(school_id,display_name) VALUES($1,$2) ON CONFLICT(school_id) DO UPDATE SET display_name=EXCLUDED.display_name,updated_at=now() WHERE presentation.school_login_branding.display_name IS DISTINCT FROM EXCLUDED.display_name',[school,schoolName]);if(request.method==='GET'){const r=await pool.query('SELECT jpeg FROM presentation.school_logos WHERE school_id=$1',[school]);if(!r.rows[0])throw new AppearanceError(404,'LOGO_NOT_FOUND');return new Response(new Uint8Array(r.rows[0].jpeg),{headers:{...brandHeaders,'content-type':'image/jpeg'}});}

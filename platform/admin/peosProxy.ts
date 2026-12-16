@@ -36,3 +36,12 @@ export async function adminSchools(authorization: string, fetchImpl:typeof fetch
   const data = z.object({schools:z.array(z.object({id:z.string().uuid(),displayName:z.string(),principal:z.boolean().default(false)}))}).parse(await response.json());
   return data.schools;
 }
+
+/** Keep deployment access separate from the signed-in person's school authority. */
+export function setupSchoolDirectory(request: Request, authorization: string) {
+  const deploymentToken = process.env.VERCEL_ENV === "preview" ? request.headers.get("x-vercel-oidc-token") : null;
+  return adminSchools(authorization, (input, init) => fetch(input, {
+    ...init,
+    headers: { ...Object.fromEntries(new Headers(init?.headers).entries()), ...peosPreviewHeaders(deploymentToken) },
+  }));
+}
