@@ -3,10 +3,10 @@ import {AttendanceError,type AttendanceRoster} from "../../domains/attendance/co
 const id=z.string().uuid().transform(v=>v.toLowerCase());
 const pageSchema=z.object({class:z.object({id,name:z.string().min(1).max(80),academicYear:z.number().int().nullable()}),
  learners:z.array(z.object({personId:id,admissionNumber:z.string().min(1).max(40),givenName:z.string().min(1).max(80),familyName:z.string().min(1).max(80)})).max(100),nextOffset:z.number().int().nonnegative().nullable()});
-export async function loadAttendanceRoster(baseUrl:string,authorization:string,schoolId:string,classId:string,fetchImpl:typeof fetch=fetch):Promise<AttendanceRoster>{
+export async function loadAttendanceRoster(baseUrl:string,authorization:string,schoolId:string,classId:string,fetchImpl:typeof fetch=fetch, transportHeaders:Record<string,string>={}):Promise<AttendanceRoster>{
  const learners:AttendanceRoster["learners"]=[];const seen=new Set<string>();let classroom:AttendanceRoster["class"]|undefined;
  for(let offset=0;offset<1000;offset+=100){
-  const r=await fetchImpl(new URL(`/v1/schools/${schoolId}/classes/${classId}/roster?offset=${offset}`,baseUrl),{headers:{authorization},cache:"no-store",signal:AbortSignal.timeout(10_000)});
+  const r=await fetchImpl(new URL(`/v1/schools/${schoolId}/classes/${classId}/roster?offset=${offset}`,baseUrl),{headers:{...transportHeaders,authorization},cache:"no-store",signal:AbortSignal.timeout(10_000)});
   if(r.status===401)throw new AttendanceError("UNAUTHENTICATED",401);
   if(r.status===403||r.status===404)throw new AttendanceError("CLASS_ACCESS_REQUIRED",403);
   if(!r.ok)throw new AttendanceError("PEOS_UNAVAILABLE",503);

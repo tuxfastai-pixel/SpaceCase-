@@ -15,3 +15,14 @@ test("revoked, malformed, duplicate, mismatched and incomplete roster responses 
   await assert.rejects(loadAttendanceRoster("https://peos.example","Bearer scoped",school,classId,(async()=>response) as typeof fetch));
  }
 });
+
+test("roster transport forwards preview access without replacing the Teacher session",async()=>{
+ const school=randomUUID(),classId=randomUUID();
+ const rosterFetch:typeof fetch=async(_url,options)=>{
+  const headers=new Headers(options?.headers);
+  assert.equal(headers.get("authorization"),"Bearer teacher-session");
+  assert.equal(headers.get("x-vercel-trusted-oidc-idp-token"),"preview-fixture");
+  return Response.json({class:{id:classId,name:"Fixture class",academicYear:2026},learners:[],nextOffset:null});
+ };
+ await loadAttendanceRoster("https://peos.example","Bearer teacher-session",school,classId,rosterFetch,{"x-vercel-trusted-oidc-idp-token":"preview-fixture",authorization:"cannot-replace-teacher"});
+});
