@@ -10,6 +10,7 @@ import {familyPlansEnabled} from "../../platform/family/activityPlanHttp";
 import {paymentProofsEnabled} from "../../platform/family/proofConfig";
 import AuditHistory from "./AuditHistory";
 import FinanceClient from "./FinanceClient";
+import s from "./finance.module.css";
 export const metadata = { title: "School finance | SpaceCase" };
 export const dynamic = "force-dynamic";
 export default async function Page({
@@ -69,7 +70,8 @@ export default async function Page({
   const enabled = process.env.SPACECASE_FINANCE_WORKSPACE_ENABLED === "true" &&
     process.env.SPACECASE_WORKSPACE_MODE !== "authority_only";
   if (selected.actions.includes("finance.audit.review") && !selected.actions.includes("finance.transactions.read")) {
-    return <main>
+    return <main className={s.page}>
+      <div className={s.content}>
       <h1>Finance audit reviewer</h1>
       <p>{selected.displayName} · View only. No exports or payment approvals.</p>
       {directory.schools.length > 1 && <nav aria-label="Finance schools">
@@ -78,6 +80,7 @@ export default async function Page({
       </nav>}
       {enabled ? <AuditHistory schoolId={initial} schoolName={selected.displayName}/> :
         <p>Financial audit access is not enabled on this deployment.</p>}
+      </div>
     </main>;
   }
   const reviewerSchools = directory.schools.filter(s => s.actions.includes("finance.audit.review"));
