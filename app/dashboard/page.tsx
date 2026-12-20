@@ -2,6 +2,7 @@ import { supportAuthority } from "../../platform/support/authority";
 import { workspaceDestination } from "../../platform/auth/workspaceDestination";
 import {financeSchools} from "../../platform/finance/peosAuthorization";
 import {readParentHome,parentLandingDestination} from "../../platform/family/home";
+import { peosPreviewHeaders } from "../../platform/peos/previewHeaders";
 import DashboardClient from "./DashboardClient";
 import { currentSession } from "../../platform/auth/currentSession";
 import { redirect } from "next/navigation";
@@ -22,7 +23,7 @@ export default async function DashboardPage() {
       ...init,
       headers: {
         ...Object.fromEntries(new Headers(init?.headers).entries()),
-        ...(deploymentToken ? { "x-vercel-trusted-oidc-idp-token": deploymentToken } : {}),
+        ...peosPreviewHeaders(deploymentToken),
       },
     });
     let destination;
