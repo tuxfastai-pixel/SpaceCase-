@@ -113,6 +113,8 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$POSTGRES_CONTAINER"
+          docker exec "$POSTGRES_CONTAINER" pg_dump --version
+          docker exec "$POSTGRES_CONTAINER" pg_restore --version
           # Use the database service's own client tools to match its major version.
           pg16() { docker exec -i "$POSTGRES_CONTAINER" "$@"; }
           source_db=spacecase_test
