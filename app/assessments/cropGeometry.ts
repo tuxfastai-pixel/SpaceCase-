@@ -26,6 +26,7 @@ export function cropScreenBounds(edits:PhotoEdits):CropBounds{
 function maxTrim(axis:number,other:number){
  // Use the same integer pixel rounding as the actual image export.
  const pixels=Math.round(axis*other/100);
+ if(axis-pixels<=100)return 0;
  let lo=0,hi=999;
  while(lo<hi){
   const middle=Math.ceil((lo+hi)/2);
