@@ -43,7 +43,7 @@ jobs:
           node-version: 20
 
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
       - name: Create restricted runtime test role
         run: PGPASSWORD=spacecase psql --host=127.0.0.1 --username=spacecase --dbname=spacecase_test -v ON_ERROR_STOP=1 -c "CREATE ROLE spacecase_runtime NOLOGIN NOSUPERUSER NOBYPASSRLS"
@@ -108,16 +108,26 @@ jobs:
         run: |
           test "$(PGPASSWORD=spacecase psql --host=127.0.0.1 --username=spacecase --dbname=spacecase_test -Atc "SELECT NOT has_schema_privilege('spacecase_runtime','school_ops','USAGE') AND NOT has_schema_privilege('spacecase_runtime','school_ops','CREATE') AND NOT has_table_privilege('spacecase_runtime','school_finance.audit_events','UPDATE') AND NOT has_table_privilege('spacecase_runtime','school_finance.audit_events','DELETE') AND NOT has_table_privilege('spacecase_runtime','school_finance.reconciliation_versions','UPDATE') AND NOT has_table_privilege('spacecase_runtime','school_finance.reconciliation_versions','DELETE')")" = "t"
       - name: Rehearse finance backup restore on disposable database
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
         run: |
           set -euo pipefail
-          export PGPASSWORD=spacecase
-          pg_dump -h 127.0.0.1 -U spacecase -d spacecase_test -Fc -f /tmp/finance-rehearsal.dump
-          psql -h 127.0.0.1 -U spacecase -d spacecase_test -v ON_ERROR_STOP=1 -c 'CREATE DATABASE finance_restore_test'
-          pg_restore -h 127.0.0.1 -U spacecase -d finance_restore_test --exit-on-error --no-owner --no-acl /tmp/finance-rehearsal.dump
-          original=$(psql -h 127.0.0.1 -U spacecase -d spacecase_test -Atc "SELECT checksum FROM audit.schema_migrations WHERE migration_name='20261102090000_finance_workspace.sql'")
-          restored=$(psql -h 127.0.0.1 -U spacecase -d finance_restore_test -Atc "SELECT checksum FROM audit.schema_migrations WHERE migration_name='20261102090000_finance_workspace.sql'")
+          test -n "$POSTGRES_CONTAINER"
+          # Use the database service's own client tools to match its major version.
+          pg16() { docker exec -i "$POSTGRES_CONTAINER" "$@"; }
+          source_db=spacecase_test
+          restore_db=finance_restore_test
+          query() { pg16 psql -U spacecase -d "$1" -v ON_ERROR_STOP=1 -Atc "$2"; }
+          query "$source_db" "CREATE SCHEMA recovery_fixture; CREATE TABLE recovery_fixture.sample (id integer PRIMARY KEY, label text NOT NULL); INSERT INTO recovery_fixture.sample VALUES (1, 'dummy-school-01'), (2, 'dummy-school-02');" >/dev/null
+          pg16 pg_dump -U spacecase -d "$source_db" -Fc > /tmp/finance-rehearsal.dump
+          query "$source_db" "CREATE DATABASE finance_restore_test" >/dev/null
+          pg16 pg_restore -U spacecase -d "$restore_db" --exit-on-error --no-owner < /tmp/finance-rehearsal.dump
+          original=$(query "$source_db" "SELECT checksum FROM audit.schema_migrations WHERE migration_name='20261102090000_finance_workspace.sql'")
+          restored=$(query "$restore_db" "SELECT checksum FROM audit.schema_migrations WHERE migration_name='20261102090000_finance_workspace.sql'")
           test -n "$original" && test "$original" = "$restored"
-          test "$(psql -h 127.0.0.1 -U spacecase -d finance_restore_test -Atc "SELECT to_regclass('school_finance.reconciliation_versions') IS NOT NULL AND to_regclass('school_finance.audit_events') IS NOT NULL")" = t
+          test "$(query "$restore_db" "SELECT to_regclass('school_finance.reconciliation_versions') IS NOT NULL AND to_regclass('school_finance.audit_events') IS NOT NULL")" = t
+          test "$(query "$restore_db" "SELECT string_agg(label, ',' ORDER BY id) FROM recovery_fixture.sample")" = "dummy-school-01,dummy-school-02"
+          test "$(query "$restore_db" "SELECT NOT has_table_privilege('spacecase_runtime','school_finance.audit_events','DELETE') AND NOT has_table_privilege('spacecase_runtime','school_finance.audit_events','UPDATE') AND NOT has_schema_privilege('spacecase_runtime','school_ops','USAGE')")" = t
           DATABASE_URL=postgresql://spacecase:spacecase@127.0.0.1:5432/finance_restore_test npm run db:migrate
       - name: Typecheck
         run: npm run typecheck
