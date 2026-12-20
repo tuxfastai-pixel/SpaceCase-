@@ -8,3 +8,10 @@
 @media(max-width:650px){.page{border-radius:0}.header{padding:20px}.journey ol{gap:7px}.journey li{padding:12px 8px;flex-direction:column;align-items:flex-start;gap:8px}.journey small{display:none}.journey strong{font-size:11px;line-height:1.5}.uploadStatus{flex-wrap:wrap;padding:16px}.uploadStatus>button{width:100%}.definitionForm{padding:16px}.page input[type=file]{padding:12px 8px}}
 
 .optionalTools{margin-top:24px;border-top:1px solid #e2e5db;padding-top:12px}.optionalTools>summary{font-weight:600;line-height:1.6;min-height:44px}.optionalTools>summary .fieldHelp{margin-top:4px}
+
+.photoPickerGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin:18px 0}
+.page label.photoPicker{display:grid;place-items:center;position:relative;min-height:48px;margin:0;padding:12px 16px;border:1px solid #195b4c;border-radius:11px;background:#195b4c;color:#fff;font-size:16px;text-align:center}
+.page label.photoPicker:focus-within{outline:3px solid #b77c24;outline-offset:3px}
+.page .photoPicker input[type=file]{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.page label.photoPicker[data-disabled=true]{background:#ecefe9;border-color:#b9c7bc;color:#52665b}
+.page .photoPicker[data-disabled=true] input{cursor:default}
