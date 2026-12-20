@@ -10,3 +10,9 @@ export function peosPreviewHeaders(deploymentToken: string | null): Record<strin
     ...(bypass ? {"x-vercel-protection-bypass": bypass} : {}),
   };
 }
+
+/** Only Vercel Preview requests may contribute deployment transport headers. */
+export function peosPreviewHeadersForRequest(request: Request): Record<string,string> {
+  return peosPreviewHeaders(process.env.VERCEL_ENV === "preview"
+    ? request.headers.get("x-vercel-oidc-token") : null);
+}

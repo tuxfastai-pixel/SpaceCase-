@@ -4,6 +4,7 @@ import type {Pool} from "pg";
 import {AssessmentError,uuid,assessmentInput,actionSchema} from "../../domains/assessment/contracts";
 import {createAssessment,listAssessments,readAssessment,uploadPage,readPhoto,mutateAssessment,assistAssessment,type AssessmentScope} from "../../domains/assessment/service";
 import {classAuthority} from "../planner/http";
+import {peosPreviewHeadersForRequest} from "../peos/previewHeaders";
 import {loadAttendanceRoster} from "../attendance/roster";
 import {AttendanceError} from "../../domains/attendance/contracts";
 import {PlannerError} from "../../domains/planner/contracts";
@@ -22,8 +23,9 @@ export async function assessmentAuthority(request:Request,p:Params):Promise<Auth
  if(!authorization)throw new AssessmentError("UNAUTHENTICATED",401);
  if(!base||env.SPACECASE_WORKSPACE_MODE!=="operational")throw new AssessmentError("PEOS_UNAVAILABLE",503);
  const session=await new PeosSessionResolver(base).resolve(request);if(!session)throw new AssessmentError("UNAUTHENTICATED",401);
- const className=await classAuthority(base,authorization,session.personId,p.schoolId,p.classId);
- const roster=await loadAttendanceRoster(base,authorization,p.schoolId,p.classId);
+ const transportHeaders=peosPreviewHeadersForRequest(request);
+ const className=await classAuthority(base,authorization,session.personId,p.schoolId,p.classId,fetch,transportHeaders);
+ const roster=await loadAttendanceRoster(base,authorization,p.schoolId,p.classId,fetch,transportHeaders);
  return {scope:{actor:session.personId,school:p.schoolId,classId:p.classId,learnerIds:roster.learners.map(l=>l.personId)},className,learners:roster.learners};
 }
 type Deps={authority:(r:Request,p:Params)=>Promise<Authority>;pool:()=>Pool;store:()=>PhotoStore;ai:()=>AssessmentAi;storageReady:()=>boolean;aiReady:()=>boolean};
