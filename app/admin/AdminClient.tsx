@@ -10,6 +10,7 @@ import BulkInvitations from "./BulkInvitations";
 import BillingPanel from "../billing/BillingPanel";
 import WorkspaceSetup from "./WorkspaceSetup";
 import SchoolDetails from "./SchoolDetails";
+import {canEditSchoolSetup} from "../../platform/admin/schoolSetupAccess";
 import WorkspaceSwitcher from "../workspace/WorkspaceSwitcher";
 
 type School = { id: string; displayName: string; principal?:boolean };
@@ -46,6 +47,7 @@ export default function AdminClient({initialSchool}:{initialSchool?:string}) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const editableSetup = canEditSchoolSetup(schools ?? [], schoolId);
   const base = `/api/v1/admin/schools/${schoolId}`;
 
   useEffect(() => {
@@ -88,7 +90,7 @@ export default function AdminClient({initialSchool}:{initialSchool?:string}) {
     <div className={styles.content}>
       <section className={styles.hero}><p className={styles.eyebrow}>Your school, ready to grow</p>
       <h1>School workspace</h1><p className={styles.lead}>Welcome your community and keep your school organised, one step at a time.</p></section>
-      {schoolId ? <nav className={`${styles.quickNav} ${styles.compactNav}`} aria-label="School workspace sections"><a href="#classes-section" onClick={()=>openSection("classes-section")}><WorkspaceIcon name="family"/><span>Learner intake</span></a><a href={`/admin/families/${schoolId}`}><WorkspaceIcon name="family"/><span>Family invitations</span></a><a href="#classes-section" onClick={()=>openSection("classes-section")}><WorkspaceIcon name="class"/><span>Classes & teachers</span></a><a href="#staff-section" onClick={()=>openSection("staff-section")}><WorkspaceIcon name="people"/><span>Invite staff</span></a><a href="#setup-section" onClick={()=>openSection("setup-section")}><WorkspaceIcon name="settings"/><span>School setup</span></a><a href="#billing-section" onClick={()=>openSection("billing-section")}><WorkspaceIcon name="billing"/><span>Billing records</span></a><a href="/support"><WorkspaceIcon name="support"/><span>Support</span></a></nav> : null}
+      {schoolId ? <nav className={`${styles.quickNav} ${styles.compactNav}`} aria-label="School workspace sections"><a href="#classes-section" onClick={()=>openSection("classes-section")}><WorkspaceIcon name="family"/><span>Learner intake</span></a><a href={`/admin/families/${schoolId}`}><WorkspaceIcon name="family"/><span>Family invitations</span></a><a href="#classes-section" onClick={()=>openSection("classes-section")}><WorkspaceIcon name="class"/><span>Classes & teachers</span></a><a href="#staff-section" onClick={()=>openSection("staff-section")}><WorkspaceIcon name="people"/><span>Invite staff</span></a><a href="#setup-section" onClick={()=>openSection("setup-section")}><WorkspaceIcon name="settings"/><span>{editableSetup ? "School setup" : "School profile"}</span></a><a href="#billing-section" onClick={()=>openSection("billing-section")}><WorkspaceIcon name="billing"/><span>Billing records</span></a><a href="/support"><WorkspaceIcon name="support"/><span>Support</span></a></nav> : null}
       <AdministratorHelp/>
       {error ? <p className={styles.error} role="alert">{error}</p> : null}
       {message ? <p className={styles.notice} role="status">{message}</p> : null}
@@ -114,15 +116,15 @@ export default function AdminClient({initialSchool}:{initialSchool?:string}) {
             <BulkInvitations key={`bulk-${schoolId}`} schoolId={schoolId} schoolName={schools.find(s=>s.id===schoolId)?.displayName??"Your school"} canInviteAdministrators={schools.find(s=>s.id===schoolId)?.principal===true} disabled={busy} onBusyChange={setBusy} onComplete={refreshInvites}/>
             <section className={styles.card}><h2>Invitations</h2>{invitations.length === 0 ? <p>No invitations yet. Add your first pilot participant above.</p> : <div className={styles.tableWrap}><table><thead><tr><th>Email</th><th>Access</th><th>Status</th><th>Email delivery</th><th>Expires</th><th><span className={styles.srOnly}>Action</span></th></tr></thead><tbody>{invitations.map(i => <tr key={i.id}><td>{i.email}</td><td>{roleName(i.roleCode)}</td><td>{inviteStatus(i)}</td><td>Not sent</td><td>{new Date(i.expiresAt).toLocaleDateString()}</td><td>{inviteStatus(i) === "Pending" ? <div className={styles.actions}><button className={styles.secondary} disabled={busy} onClick={() => { if (!window.confirm("Create a replacement invitation link? The previous link will stop working. The expiry date stays the same.")) return; void action(async () => { setLink(""); setShareMessage(null); const data = await api<{ token: string; expiresAt: string }>(`${base}/invitations/${i.id}`, "POST"); showInvitation(data, i.roleCode, i.email); await refreshInvites(); setMessage("Replacement link created. The previous link no longer works. Email not sent."); }); }}>Replace link</button><button className={styles.secondary} disabled={busy} onClick={() => { void action(async () => { await api(`${base}/invitations/${i.id}`, "DELETE"); await refreshInvites(); setLink(""); setShareMessage(null); setMessage("Invitation revoked."); }); }}>Revoke</button></div> : null}</td></tr>)}</tbody></table></div>}</section>
           </div></details>
-          <details className={styles.disclosure} id="setup-section"><summary><WorkspaceIcon name="settings"/><span><strong>School setup</strong><small>School details, academic year and learner references</small></span><span className={styles.chevron} aria-hidden="true">⌄</span></summary><div className={styles.sectionBody}><section className={styles.card}><WorkspaceIcon name="settings"/><p className={styles.eyebrow}>School setup</p><h2>Make it yours</h2>
+          <details className={styles.disclosure} id="setup-section"><summary><WorkspaceIcon name="settings"/><span><strong>{editableSetup ? "School setup" : "School profile"}</strong><small>{editableSetup ? "School details, academic year and learner references" : "Official school details (view only)"}</small></span><span className={styles.chevron} aria-hidden="true">⌄</span></summary><div className={styles.sectionBody}>{editableSetup ? <><section className={styles.card}><WorkspaceIcon name="settings"/><p className={styles.eyebrow}>School setup</p><h2>Make it yours</h2>
             <form onSubmit={e => { e.preventDefault(); void action(async () => {
               const data = await api<{ school: School }>(base, "PATCH", { displayName: name });
-              setSchools(schools.map(s => s.id === schoolId ? data.school : s)); setName(data.school.displayName); setMessage("School name saved.");
+              setSchools(schools.map(s => s.id === schoolId ? {...s, displayName:data.school.displayName} : s)); setName(data.school.displayName); setMessage("School name saved.");
             }); }}>
               <label className={styles.field}>School name<input required minLength={2} maxLength={120} value={name} onChange={e => setName(e.target.value)} /></label>
               <button className={styles.primary} disabled={busy}>Save school name</button>
-            </form><p className={styles.note}>Your administrator access applies to this school.</p>
-          </section><SchoolDetails key={`details-${schoolId}`} schoolId={schoolId} onDirty={onSchoolDetailsDirty}/><WorkspaceSetup key={`workspace-${schoolId}`} schoolId={schoolId}/></div></details>
+            </form><p className={styles.note}>Only the Principal can change the official school name.</p>
+          </section><SchoolDetails key={`editable-${schoolId}`} schoolId={schoolId} onDirty={onSchoolDetailsDirty} editable/><WorkspaceSetup key={`workspace-${schoolId}`} schoolId={schoolId}/></> : <SchoolDetails key={`readonly-${schoolId}`} schoolId={schoolId} onDirty={onSchoolDetailsDirty}/>}</div></details>
           <details className={styles.disclosure} id="billing-section"><summary><WorkspaceIcon name="billing"/><span><strong>Billing records</strong><small>View recorded invoices, payments and service terms</small></span><span className={styles.chevron} aria-hidden="true">⌄</span></summary><div className={styles.sectionBody}><p><a href="/billing-policy">Read how school billing and service terms will work</a></p><BillingPanel key={`billing-${schoolId}`} schoolId={schoolId}/></div></details>
         </div>
       </>}

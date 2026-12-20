@@ -1,4 +1,4 @@
-import { peosProxy } from "@/platform/admin/peosProxy";
+import { peosProxy, principalSetupProxy } from "@/platform/admin/peosProxy";
 type Context = { params: Promise<{ schoolId: string }> };
 export async function GET(request: Request, context: Context) {
   const { schoolId } = await context.params;
@@ -6,5 +6,5 @@ export async function GET(request: Request, context: Context) {
 }
 export async function PUT(request: Request, context: Context) {
   const { schoolId } = await context.params;
-  return peosProxy(request, `/v1/admin/schools/${encodeURIComponent(schoolId)}/profile`, await request.json().catch(() => null));
+  return principalSetupProxy(request, schoolId, `/v1/admin/schools/${encodeURIComponent(schoolId)}/profile`);
 }

@@ -1,6 +1,7 @@
 import {z} from "zod";
 import {headers as nextHeaders} from "next/headers";
 import { readServerEnvironment } from "../config/env";
+import { canEditSchoolSetup } from "./schoolSetupAccess";
 import { resolvePeosAuthorization } from "../session/peosAuthorization";
 
 export const INVITATION_COOKIE = "spacecase_invitation";
@@ -34,4 +35,33 @@ export async function adminSchools(authorization: string, fetchImpl:typeof fetch
   if (!response.ok) throw new Error("WORKSPACE_AUTHORITY_UNAVAILABLE");
   const data = z.object({schools:z.array(z.object({id:z.string().uuid(),displayName:z.string(),principal:z.boolean().default(false)}))}).parse(await response.json());
   return data.schools;
+}
+
+export function setupPeosHeaders(request: Request): Record<string, string> {
+  const token = process.env.VERCEL_ENV === "preview" ? request.headers.get("x-vercel-oidc-token") : null;
+  return token ? { "x-vercel-trusted-oidc-idp-token": token } : {};
+}
+
+export async function setupSchoolDirectory(request: Request, authorization: string) {
+  return adminSchools(authorization, (input, init) => fetch(input, {
+    ...init,
+    headers: { ...Object.fromEntries(new Headers(init?.headers).entries()), ...setupPeosHeaders(request) },
+  }));
+}
+
+/** School directory authority is supplemental; PEOS must enforce write authority as well. */
+export async function principalSetupProxy(request: Request, schoolId: string, path: string) {
+  const reply = (error: string, status: number) =>
+    Response.json({ error }, { status, headers: { "cache-control": "no-store" } });
+  if (!sameOrigin(request)) return reply("FORBIDDEN", 403);
+  const authorization = resolvePeosAuthorization(request);
+  if (!authorization) return reply("UNAUTHENTICATED", 401);
+  try {
+    if (!canEditSchoolSetup(await setupSchoolDirectory(request, authorization), schoolId.toLowerCase())) {
+      return reply("SCHOOL_PRINCIPAL_REQUIRED", 403);
+    }
+  } catch {
+    return reply("PEOS_UNAVAILABLE", 503);
+  }
+  return peosProxy(request, path, await request.json().catch(() => null));
 }
