@@ -16,3 +16,12 @@ export function classPath(school:string,classId:string,tool=""){return `/classes
 export function orderedClasses(classes:AssignedClass[],query=""){
  const normalized=query.trim().toLocaleLowerCase();return [...classes].filter(c=>(c.name??"Assigned class").toLocaleLowerCase().includes(normalized)).sort((a,b)=>(a.name??a.classId).localeCompare(b.name??b.classId,undefined,{numeric:true}));
 }
+
+export function classToolNavigation(schoolId:string,classroom:AssignedClass,schoolConfigured:boolean){
+ const ready=schoolConfigured&&classroom.workspaceConfigured;
+ return {
+  ready,
+  scanHref:ready?`${classPath(schoolId,classroom.classId,"assessments")}?scan=1`:null,
+  tools:teacherTools.map(tool=>({...tool,href:ready||!tool.path?classPath(schoolId,classroom.classId,tool.path):null})),
+ };
+}
