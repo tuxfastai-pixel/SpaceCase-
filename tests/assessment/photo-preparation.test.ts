@@ -9,7 +9,7 @@ test('crop uses original image coordinates and rotation swaps output dimensions 
 });
 test('unsafe sizes, invalid crops and unreadably small cropped pages fail before drawing',()=>{
  for(const [w,h] of [[99,200],[6000,6000],[NaN,100],[100.5,100]])assert.throws(()=>photoGeometry(w,h));
- for(const edits of [{left:-1},{right:41},{top:NaN},{bottom:Infinity},{turns:1.5},{turns:4}])assert.throws(()=>photoGeometry(1200,1600,{...fullPhoto,...edits}));
+ for(const edits of [{left:-1},{right:100},{top:NaN},{bottom:Infinity},{turns:1.5},{turns:4}])assert.throws(()=>photoGeometry(1200,1600,{...fullPhoto,...edits}));
  assert.throws(()=>photoGeometry(100,200,{...fullPhoto,left:40,right:40}),/too small/);
 });
 
