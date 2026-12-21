@@ -5,6 +5,7 @@ import {sameOrigin} from "../admin/peosProxy";
 import {readServerEnvironment} from "../config/env";
 import {resolvePeosAuthorization} from "../session/peosAuthorization";
 import {PeosSessionResolver} from "../session/peosSessionResolver";
+import {peosPreviewHeadersForRequest} from "../peos/previewHeaders";
 import {getDatabasePool} from "../db/pool";
 const id=z.string().uuid().transform(v=>v.toLowerCase());
 const paramsSchema=z.object({schoolId:id,classId:id});
@@ -46,6 +47,7 @@ export function plannerHandler(deps:Deps){return async(request:Request,params:{s
 export async function plannerRequest(request:Request,params:{schoolId:string;classId:string}){
  const env=readServerEnvironment();const base=env.PEOS_BASE_URL;
  if(!base||env.SPACECASE_WORKSPACE_MODE!=="operational")return Response.json({error:"PLANNER_UNAVAILABLE"},{status:503,headers:{"cache-control":"no-store"}});
- return plannerHandler({session:r=>new PeosSessionResolver(base).resolve(r),authority:(a,p,s,c)=>classAuthority(base,a,p,s,c),
+ const transportHeaders=peosPreviewHeadersForRequest(request);
+ return plannerHandler({session:r=>new PeosSessionResolver(base).resolve(r),authority:(a,p,s,c)=>classAuthority(base,a,p,s,c,fetch,transportHeaders),
  read:(a,s,c,w)=>readPlan(getDatabasePool(),a,s,c,w),save:(a,s,c,i)=>savePlan(getDatabasePool(),a,s,c,i)})(request,params);
 }

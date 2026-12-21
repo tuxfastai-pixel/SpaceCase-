@@ -10,6 +10,7 @@ import {sameOrigin} from "../admin/peosProxy";
 import {readServerEnvironment} from "../config/env";
 import {resolvePeosAuthorization} from "../session/peosAuthorization";
 import {PeosSessionResolver} from "../session/peosSessionResolver";
+import {peosPreviewHeadersForRequest} from "../peos/previewHeaders";
 import {getDatabasePool} from "../db/pool";
 const id=z.string().uuid().transform(v=>v.toLowerCase());
 const paramsSchema=z.object({schoolId:id,classId:id});
@@ -40,6 +41,7 @@ export function observationsHandler(deps:Deps){return async(request:Request,para
 export async function observationsRequest(request:Request,params:{schoolId:string;classId:string}){
  const env=readServerEnvironment();const base=env.PEOS_BASE_URL;
  if(!base||env.SPACECASE_WORKSPACE_MODE!=="operational")return Response.json({error:"OBSERVATIONS_UNAVAILABLE"},{status:503,headers:{"cache-control":"no-store"}});
- return observationsHandler({session:r=>new PeosSessionResolver(base).resolve(r),authority:(a,p,s,c)=>classAuthority(base,a,p,s,c),roster:(a,s,c)=>loadAttendanceRoster(base,a,s,c),
+ const transportHeaders=peosPreviewHeadersForRequest(request);
+ return observationsHandler({session:r=>new PeosSessionResolver(base).resolve(r),authority:(a,p,s,c)=>classAuthority(base,a,p,s,c,fetch,transportHeaders),roster:(a,s,c)=>loadAttendanceRoster(base,a,s,c,fetch,transportHeaders),
  read:(a,s,c,r,q)=>readObservations(getDatabasePool(),a,s,c,r,q),save:(a,s,c,r,i)=>saveObservation(getDatabasePool(),a,s,c,r,i)})(request,params);
 }

@@ -8,6 +8,7 @@ import {loadAttendanceRoster} from '../attendance/roster';
 import {readServerEnvironment} from '../config/env';
 import {resolvePeosAuthorization} from '../session/peosAuthorization';
 import {PeosSessionResolver} from '../session/peosSessionResolver';
+import {peosPreviewHeadersForRequest} from "../peos/previewHeaders";
 import {getDatabasePool} from '../db/pool';
 type Deps={session:(r:Request)=>Promise<{personId:string}|null>;authority:(a:string,p:string,s:string,c:string)=>Promise<string>;roster:(a:string,s:string,c:string)=>Promise<AttendanceRoster>;read:(a:string,s:string,c:string,r:AttendanceRoster,q:ReportQuery)=>Promise<unknown>};
 export function reportsHandler(deps:Deps){return async(request:Request,params:{schoolId:string;classId:string})=>{
@@ -31,5 +32,6 @@ export function reportsHandler(deps:Deps){return async(request:Request,params:{s
 export async function reportsRequest(request:Request,params:{schoolId:string;classId:string}){
  const env=readServerEnvironment(),base=env.PEOS_BASE_URL;
  if(!base||env.SPACECASE_WORKSPACE_MODE!=='operational')return Response.json({error:'REPORT_UNAVAILABLE'},{status:503,headers:{'cache-control':'no-store'}});
- return reportsHandler({session:r=>new PeosSessionResolver(base).resolve(r),authority:(a,p,s,c)=>classAuthority(base,a,p,s,c),roster:(a,s,c)=>loadAttendanceRoster(base,a,s,c),read:(a,s,c,r,q)=>readProgressReport(getDatabasePool(),a,s,c,r,q)})(request,params);
+ const transportHeaders=peosPreviewHeadersForRequest(request);
+ return reportsHandler({session:r=>new PeosSessionResolver(base).resolve(r),authority:(a,p,s,c)=>classAuthority(base,a,p,s,c,fetch,transportHeaders),roster:(a,s,c)=>loadAttendanceRoster(base,a,s,c,fetch,transportHeaders),read:(a,s,c,r,q)=>readProgressReport(getDatabasePool(),a,s,c,r,q)})(request,params);
 }
