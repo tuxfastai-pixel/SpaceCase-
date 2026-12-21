@@ -33,9 +33,11 @@ test("a manually approved synthetic page flows into progress; only the current c
     ],
   };
   const objects = new Map<string, Buffer>();
+  let photoReads = 0;
   const store: PhotoStore = {
     async put(key, bytes) { objects.set(key, Buffer.from(bytes)); },
     async get(key) {
+      photoReads++;
       const bytes = objects.get(key);
       if (!bytes) throw new Error("Missing synthetic photo");
       return Buffer.from(bytes);
@@ -117,6 +119,7 @@ test("a manually approved synthetic page flows into progress; only the current c
     assert.equal(JSON.stringify(corrected).includes("Synthetic review note"), false);
     assert.deepEqual((await progress(scope.actor, otherLearner)).results, []);
     assert.deepEqual((await progress(randomUUID())).results, []);
+    assert.equal(photoReads, 1, "marking and reporting must not send the JPEG anywhere");
   } finally {
     try {
       await pool.query("UPDATE assessment.submissions SET current_result_id=NULL WHERE assessment_id=$1", [id]);
