@@ -1,3 +1,4 @@
+import { peosPreviewHeaders } from "../peos/previewHeaders";
 import { z } from "zod";
 
 import type { AuthenticatedSession, SessionResolver } from "./contracts";
@@ -29,12 +30,13 @@ export class PeosSessionResolver implements SessionResolver {
       new URL("/v1/sessions/introspect", this.baseUrl),
       {
         method: "POST",
+        redirect:"error",
         cache: "no-store",
         signal: AbortSignal.timeout(10_000),
         headers: {
           authorization,
           accept: "application/json",
-          ...(deploymentToken ? { "x-vercel-trusted-oidc-idp-token": deploymentToken } : {}),
+          ...peosPreviewHeaders(deploymentToken,this.baseUrl),
         },
       },
     );

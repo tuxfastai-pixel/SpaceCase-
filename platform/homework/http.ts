@@ -10,6 +10,7 @@ import {sameOrigin} from "../admin/peosProxy";
 import {readServerEnvironment} from "../config/env";
 import {resolvePeosAuthorization} from "../session/peosAuthorization";
 import {PeosSessionResolver} from "../session/peosSessionResolver";
+import {peosPreviewHeadersForRequest} from "../peos/previewHeaders";
 import {getDatabasePool} from "../db/pool";
 const id=z.string().uuid().transform(v=>v.toLowerCase());
 const paramsSchema=z.object({schoolId:id,classId:id});
@@ -40,6 +41,7 @@ export function homeworkHandler(deps:Deps){return async(request:Request,params:{
 export async function homeworkRequest(request:Request,params:{schoolId:string;classId:string}){
  const env=readServerEnvironment();const base=env.PEOS_BASE_URL;
  if(!base||env.SPACECASE_WORKSPACE_MODE!=="operational")return Response.json({error:"HOMEWORK_UNAVAILABLE"},{status:503,headers:{"cache-control":"no-store"}});
- return homeworkHandler({session:r=>new PeosSessionResolver(base).resolve(r),authority:(a,p,s,c)=>classAuthority(base,a,p,s,c),roster:(a,s,c)=>loadAttendanceRoster(base,a,s,c),
+ const transportHeaders=peosPreviewHeadersForRequest(request);
+ return homeworkHandler({session:r=>new PeosSessionResolver(base).resolve(r),authority:(a,p,s,c)=>classAuthority(base,a,p,s,c,fetch,transportHeaders),roster:(a,s,c)=>loadAttendanceRoster(base,a,s,c,fetch,transportHeaders),
  read:(a,s,c,t,o,r)=>readHomework(getDatabasePool(),a,s,c,t,o,r),save:(a,s,c,i,r)=>saveHomework(getDatabasePool(),a,s,c,i,r)})(request,params);
 }

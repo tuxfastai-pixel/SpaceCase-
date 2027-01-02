@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { peosPreviewHeaders } from "./previewHeaders";
 
 import type {
   PeosConsentCheck,
@@ -39,7 +40,7 @@ export class HttpPeosGateway implements PeosGateway {
   async getTeacherContext(personId: string): Promise<PeosTeacherContext | null> {
     const response = await this.fetchImpl(
       new URL(`/v1/people/${encodeURIComponent(personId)}/teacher-context`, this.baseUrl),
-      { headers: this.headers(), cache: "no-store", signal: AbortSignal.timeout(10_000) },
+      { headers: this.headers(), redirect: "error", cache: "no-store", signal: AbortSignal.timeout(10_000) },
     );
 
     if (response.status === 404) return null;
@@ -58,7 +59,7 @@ export class HttpPeosGateway implements PeosGateway {
     );
     url.searchParams.set("schoolId", schoolId);
 
-    const response = await this.fetchImpl(url, { headers: this.headers() });
+    const response = await this.fetchImpl(url, { headers: this.headers(), redirect: "error" });
     if (response.status === 404) return null;
     if (!response.ok) throw new Error(`PEOS learner context failed: ${response.status}`);
 
@@ -74,6 +75,7 @@ export class HttpPeosGateway implements PeosGateway {
   }): Promise<PeosConsentCheck> {
     const response = await this.fetchImpl(new URL("/v1/consents/check", this.baseUrl), {
       method: "POST",
+      redirect: "error",
       headers: {
         ...this.headers(),
         "content-type": "application/json",
@@ -90,6 +92,7 @@ export class HttpPeosGateway implements PeosGateway {
       authorization: this.authorization,
       accept: "application/json",
       "x-psg-source-product": "SPACECASE",
+      ...peosPreviewHeaders(null,this.baseUrl),
     };
   }
 }

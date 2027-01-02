@@ -4,6 +4,7 @@ import {readTeacherDay} from "../../domains/teacher-day/service";
 import {AttendanceError,type AttendanceRoster} from "../../domains/attendance/contracts";
 import {PlannerError} from "../../domains/planner/contracts";
 import {classAuthority} from "../planner/http";
+import {peosPreviewHeadersForRequest} from "../peos/previewHeaders";
 import {loadAttendanceRoster} from "../attendance/roster";
 import {readServerEnvironment} from "../config/env";
 import {resolvePeosAuthorization} from "../session/peosAuthorization";
@@ -37,5 +38,6 @@ export function teacherDayHandler(deps:Deps){return async(request:Request,params
 export async function teacherDayRequest(request:Request,params:{schoolId:string;classId:string}){
  const env=readServerEnvironment();const base=env.PEOS_BASE_URL;
  if(!base||env.SPACECASE_WORKSPACE_MODE!=="operational")return Response.json({error:"TEACHER_DAY_UNAVAILABLE"},{status:503,headers:{"cache-control":"no-store"}});
- return teacherDayHandler({session:r=>new PeosSessionResolver(base).resolve(r),authority:(a,p,s,c)=>classAuthority(base,a,p,s,c),roster:(a,s,c)=>loadAttendanceRoster(base,a,s,c),read:(a,s,c,r)=>readTeacherDay(getDatabasePool(),a,s,c,r)})(request,params);
+ const transportHeaders=peosPreviewHeadersForRequest(request);
+ return teacherDayHandler({session:r=>new PeosSessionResolver(base).resolve(r),authority:(a,p,s,c)=>classAuthority(base,a,p,s,c,fetch,transportHeaders),roster:(a,s,c)=>loadAttendanceRoster(base,a,s,c,fetch,transportHeaders),read:(a,s,c,r)=>readTeacherDay(getDatabasePool(),a,s,c,r)})(request,params);
 }

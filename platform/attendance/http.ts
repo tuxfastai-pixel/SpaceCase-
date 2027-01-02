@@ -7,6 +7,7 @@ import {resolvePeosAuthorization} from "../session/peosAuthorization";
 import {PeosSessionResolver} from "../session/peosSessionResolver";
 import {getDatabasePool} from "../db/pool";
 import {loadAttendanceRoster} from "./roster";
+import {peosPreviewHeaders} from "../peos/previewHeaders";
 type Dependencies={
  session:(r:Request)=>Promise<{personId:string}|null>;
  roster:(authorization:string,schoolId:string,classId:string)=>Promise<AttendanceRoster>;
@@ -41,9 +42,11 @@ export async function attendanceRequest(request:Request,params:{schoolId:string;
  const unavailable=()=>Response.json({error:"ATTENDANCE_UNAVAILABLE"},{status:503,headers:{"cache-control":"no-store"}});
  if(!env.PEOS_BASE_URL||env.SPACECASE_WORKSPACE_MODE!=="operational")return unavailable();
  const peosUrl=env.PEOS_BASE_URL;
+ const deploymentToken=process.env.VERCEL_ENV==="preview"?request.headers.get("x-vercel-oidc-token"):null;
+ const transportHeaders=peosPreviewHeaders(deploymentToken);
  return attendanceHandler({
   session:r=>new PeosSessionResolver(peosUrl).resolve(r),
-  roster:(authorization,schoolId,classId)=>loadAttendanceRoster(peosUrl,authorization,schoolId,classId),
+  roster:(authorization,schoolId,classId)=>loadAttendanceRoster(peosUrl,authorization,schoolId,classId,fetch,transportHeaders),
   read:(actor,schoolId,classId,roster,date)=>readAttendance(getDatabasePool(),actor,schoolId,classId,roster,date),
   save:(actor,schoolId,classId,roster,input)=>saveAttendance(getDatabasePool(),actor,schoolId,classId,roster,input),
  })(request,params);

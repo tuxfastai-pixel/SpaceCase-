@@ -5,12 +5,13 @@ import {sameOrigin} from "../admin/peosProxy";
 import {readServerEnvironment} from "../config/env";
 import {resolvePeosAuthorization} from "../session/peosAuthorization";
 import {PeosSessionResolver} from "../session/peosSessionResolver";
+import {peosPreviewHeadersForRequest} from "../peos/previewHeaders";
 import {getDatabasePool} from "../db/pool";
 const id=z.string().uuid().transform(v=>v.toLowerCase());
 const paramsSchema=z.object({schoolId:id,classId:id});
 const contextSchema=z.object({personId:id,schoolId:id,classIds:z.array(id),active:z.boolean(),classes:z.array(z.object({id,name:z.string()})).optional()});
-export async function classAuthority(base:string,authorization:string,actor:string,school:string,classId:string,fetchImpl:typeof fetch=fetch){
- const r=await fetchImpl(new URL(`/v1/people/${actor}/teacher-context`,base),{headers:{authorization},cache:"no-store",signal:AbortSignal.timeout(10000)});
+export async function classAuthority(base:string,authorization:string,actor:string,school:string,classId:string,fetchImpl:typeof fetch=fetch,transportHeaders:Record<string,string>={}){
+ const r=await fetchImpl(new URL(`/v1/people/${actor}/teacher-context`,base),{headers:{...transportHeaders,authorization},redirect:"error",cache:"no-store",signal:AbortSignal.timeout(10000)});
  if(r.status===401)throw new PlannerError("UNAUTHENTICATED",401);
  if(r.status===403||r.status===404)throw new PlannerError("CLASS_ACCESS_REQUIRED");
  if(!r.ok)throw new PlannerError("PEOS_UNAVAILABLE",503);
@@ -46,6 +47,7 @@ export function plannerHandler(deps:Deps){return async(request:Request,params:{s
 export async function plannerRequest(request:Request,params:{schoolId:string;classId:string}){
  const env=readServerEnvironment();const base=env.PEOS_BASE_URL;
  if(!base||env.SPACECASE_WORKSPACE_MODE!=="operational")return Response.json({error:"PLANNER_UNAVAILABLE"},{status:503,headers:{"cache-control":"no-store"}});
- return plannerHandler({session:r=>new PeosSessionResolver(base).resolve(r),authority:(a,p,s,c)=>classAuthority(base,a,p,s,c),
+ const transportHeaders=peosPreviewHeadersForRequest(request);
+ return plannerHandler({session:r=>new PeosSessionResolver(base).resolve(r),authority:(a,p,s,c)=>classAuthority(base,a,p,s,c,fetch,transportHeaders),
  read:(a,s,c,w)=>readPlan(getDatabasePool(),a,s,c,w),save:(a,s,c,i)=>savePlan(getDatabasePool(),a,s,c,i)})(request,params);
 }

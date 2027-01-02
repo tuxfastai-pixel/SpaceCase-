@@ -1,3 +1,4 @@
+import { peosPreviewHeaders } from "../../platform/peos/previewHeaders";
 import { supportAuthority } from "../../platform/support/authority";
 import { workspaceDestination } from "../../platform/auth/workspaceDestination";
 import {financeSchools} from "../../platform/finance/peosAuthorization";
@@ -19,9 +20,10 @@ export default async function DashboardPage() {
     const deploymentToken = process.env.VERCEL_ENV === "preview" ? (await headers()).get("x-vercel-oidc-token") : null;
     const trustedFetch: typeof fetch = (input, init) => fetch(input, {
       ...init,
+      redirect: "error",
       headers: {
         ...Object.fromEntries(new Headers(init?.headers).entries()),
-        ...(deploymentToken ? { "x-vercel-trusted-oidc-idp-token": deploymentToken } : {}),
+        ...peosPreviewHeaders(deploymentToken),
       },
     });
     let destination;
